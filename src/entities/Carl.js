@@ -54,7 +54,7 @@ var Carl = (function () {
   Carl.prototype.getSprite = function () { return this.sprite; };
 
   Carl.prototype.update = function (delta) {
-    var now = Date.now();
+    var now = GameClock.now();
     var sp  = this.sprite;
     var keys = this.keys, cur = this.cursors;
 
@@ -144,11 +144,11 @@ var Carl = (function () {
   };
 
   Carl.prototype.receiveHit = function (damage, sourceName) {
-    var now = Date.now();
+    var now = GameClock.now();
     if (now - this._iframeTimer < IFRAMES) return 0; // invincible
 
     // LUCK: 1% per point; DEX buff adds 2% dodge; Dodge skill: 2% per level
-    var dodgeChance = this.status.stats.luck * 0.01 + (this.status.skills ? this.status.skills.dodge * 0.02 : 0) + (this.status._dexBuffUntil && Date.now() < this.status._dexBuffUntil ? 0.02 : 0);
+    var dodgeChance = this.status.stats.luck * 0.01 + (this.status.skills ? this.status.skills.dodge * 0.02 : 0) + (this.status._dexBuffUntil && GameClock.now() < this.status._dexBuffUntil ? 0.02 : 0);
     if (Math.random() < dodgeChance) {
       this._iframeTimer = now; // consume iframe so dodge can't rapid-fire
       if (this._onDodge) this._onDodge();

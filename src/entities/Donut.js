@@ -43,7 +43,7 @@ var Donut = (function () {
   var SURGE_MP_COST   = 2;  // lore: Heal spell costs 2 MP
 
   Donut.prototype.activateSpell = function (carlX, carlY, facing) {
-    var now = Date.now();
+    var now = GameClock.now();
     if (now - this._spellTimer < SPELL_CD) return false;
     if (!this.status.spendMp(Math.max(1, Math.round(MISSILE_MP_COST * this.status.perk('spellMpMult', 1))))) return 'no_mp';
     this._spellTimer = now;
@@ -62,16 +62,16 @@ var Donut = (function () {
   };
 
   Donut.prototype.getSpellCooldownFraction = function () {
-    var elapsed = Date.now() - this._spellTimer;
+    var elapsed = GameClock.now() - this._spellTimer;
     return Math.min(1, elapsed / SPELL_CD);
   };
 
   Donut.prototype.getSurgeCooldownFraction = function () {
-    return Math.min(1, (Date.now() - this._surgeTimer) / SURGE_CD);
+    return Math.min(1, (GameClock.now() - this._surgeTimer) / SURGE_CD);
   };
 
   Donut.prototype.activateHealSurge = function () {
-    var now = Date.now();
+    var now = GameClock.now();
     if (now - this._surgeTimer < SURGE_CD) return false;
     if (!this.status.spendMp(Math.max(1, Math.round(SURGE_MP_COST * this.status.perk('spellMpMult', 1))))) return 'no_mp';
     this._surgeTimer = now;
@@ -115,7 +115,7 @@ var Donut = (function () {
   };
 
   Donut.prototype.update = function (carlX, carlY, carlFacing, delta) {
-    var now = Date.now();
+    var now = GameClock.now();
 
     // ── Follow Carl ────────────────────────────────────────────────────────
     var dx = carlX - this.sprite.x;

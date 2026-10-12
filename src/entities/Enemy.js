@@ -79,14 +79,14 @@ var EnemyFactory = (function () {
     if (this._aggroed) return;
     this._aggroed = true;
     this._flashTint(0xff8800, 200);
-    this._aggroBurstUntil = Date.now() + 400;
+    this._aggroBurstUntil = GameClock.now() + 400;
   };
 
   Enemy.prototype.update = function (carlX, carlY, delta, missileGroup) {
     if (this._dead || !this.sprite.active) return;
     if (this._everHit) this._updateHpBar();
 
-    var now  = Date.now();
+    var now  = GameClock.now();
     if (this._stunUntil && now < this._stunUntil) {
       this.sprite.setVelocity(0, 0);
       return;
@@ -419,12 +419,12 @@ var EnemyFactory = (function () {
     this._retreatVx    = (dx / d) * spd;
     this._retreatVy    = (dy / d) * spd;
     this._retreating   = true;
-    this._retreatUntil = Date.now() + 600;
+    this._retreatUntil = GameClock.now() + 600;
   };
 
   GoblinEnemy.prototype.update = function (carlX, carlY, delta, missileGroup) {
     if (this._dead || !this.sprite.active) return;
-    var now = Date.now();
+    var now = GameClock.now();
     if (this._stunUntil && now < this._stunUntil) { this.sprite.setVelocity(0, 0); return; }
     if (this._everHit) this._updateHpBar();
 
@@ -456,7 +456,7 @@ var EnemyFactory = (function () {
 
   CrackCamelEnemy.prototype.update = function (carlX, carlY, delta, missileGroup) {
     if (this._dead || !this.sprite.active) return;
-    var now  = Date.now();
+    var now  = GameClock.now();
     if (this._stunUntil && now < this._stunUntil) { this.sprite.setVelocity(0, 0); return; }
     if (this._everHit) this._updateHpBar();
 
@@ -493,7 +493,7 @@ var EnemyFactory = (function () {
 
   CrackCamelEnemy.prototype._startCharge = function () {
     this._charging    = true;
-    this._chargeUntil = Date.now() + 800;
+    this._chargeUntil = GameClock.now() + 800;
     this.speed        = this._baseSpeed * 2.5;
     this.sprite.setTint(0xff4400);
     _playHitSound(0.05);
@@ -557,7 +557,7 @@ var EnemyFactory = (function () {
 
   RotStickerEnemy.prototype.update = function (carlX, carlY, delta) {
     if (this._dead || !this.sprite.active) return;
-    var now = Date.now();
+    var now = GameClock.now();
     if (this._stunUntil && now < this._stunUntil) { this.sprite.setVelocity(0, 0); return; }
     if (this._everHit) this._updateHpBar();
 
@@ -671,14 +671,14 @@ var EnemyFactory = (function () {
     this._retreatVx    = -(dx/rd) * this.speed * 1.4;
     this._retreatVy    = -(dy/rd) * this.speed * 1.4;
     this._retreating   = true;
-    this._retreatUntil = Date.now() + 700;
+    this._retreatUntil = GameClock.now() + 700;
 
     _playHitSound(0.06);
   };
 
   TrogVirtuosoEnemy.prototype.update = function (carlX, carlY, delta, missileGroup) {
     if (this._dead || !this.sprite.active) return;
-    var now = Date.now();
+    var now = GameClock.now();
     if (this._stunUntil && now < this._stunUntil) { this.sprite.setVelocity(0, 0); return; }
     if (this._everHit) this._updateHpBar();
 
@@ -737,7 +737,7 @@ var EnemyFactory = (function () {
     Enemy.prototype._tryAggro.call(this);
     var RANGE = 90;
     var sx = this.sprite.x, sy = this.sprite.y;
-    var now = Date.now();
+    var now = GameClock.now();
     var me = this;
     // Prune stale refs, then cascade aggro to nearby idle siblings
     for (var i = _scattererAll.length - 1; i >= 0; i--) {
@@ -803,7 +803,7 @@ var EnemyFactory = (function () {
 
   DangerDingoEnemy.prototype.update = function (carlX, carlY, delta, missileGroup) {
     if (this._dead || !this.sprite.active) return;
-    var now = Date.now();
+    var now = GameClock.now();
     if (this._stunUntil && now < this._stunUntil) { this.sprite.setVelocity(0, 0); return; }
     if (this._everHit) this._updateHpBar();
 
@@ -878,7 +878,7 @@ var EnemyFactory = (function () {
   BrindleGrubEnemy.prototype._enterPupa = function () {
     if (this._inPupa) return;
     this._inPupa = true;
-    this._pupaStartedAt = Date.now();
+    this._pupaStartedAt = GameClock.now();
     this.sprite.setVelocity(0, 0);
     // Pupa visual: pulse red/yellow, grow slightly
     var spr = this.sprite;
@@ -895,7 +895,7 @@ var EnemyFactory = (function () {
   BrindleGrubEnemy.prototype.update = function (carlX, carlY, delta, missileGroup, corpses) {
     if (this._dead || !this.sprite.active) return;
 
-    var now = Date.now();
+    var now = GameClock.now();
 
     // Pupa stage — immobile, countdown, then hatch
     if (this._inPupa) {
@@ -1103,7 +1103,7 @@ var EnemyFactory = (function () {
 
   KoboldRiderEnemy.prototype.update = function (carlX, carlY, delta, missileGroup) {
     if (this._dead || !this.sprite.active) return;
-    var now = Date.now();
+    var now = GameClock.now();
     if (this._stunUntil && now < this._stunUntil) { this.sprite.setVelocity(0, 0); return; }
     if (this._everHit) this._updateHpBar();
 
@@ -1184,7 +1184,7 @@ var EnemyFactory = (function () {
 
   RageElementalEnemy.prototype.update = function (carlX, carlY, delta, missileGroup, corpses, isInSafeRoom) {
     if (this._dead || !this.sprite.active) return;
-    var now = Date.now();
+    var now = GameClock.now();
 
     // Safe room exile: teleport out, return after 75-120s
     if (isInSafeRoom && !this._exiled) {

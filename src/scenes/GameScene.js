@@ -450,7 +450,7 @@ var GameScene = new Phaser.Class({
     this._dunRooms       = dungeon.rooms; // block bounds for lookup
 
     // ── Donut idle timer — she comments when Carl stands still too long ───────
-    this._lastMoveTime = Date.now();
+    this._lastMoveTime = GameClock.now();
     this._lastIdleReact = 0;
     this._idleReactInterval = 18000; // ms between idle quips
 
@@ -477,7 +477,7 @@ var GameScene = new Phaser.Class({
     this._safeRoomsClosed  = false;
     var floorMs  = _getFloorTimerMs(this.currentFloor);
     var elapsed  = Math.min(this._savedTimerElapsed, floorMs);
-    var now = Date.now();
+    var now = GameClock.now();
     this._floorTimerStart = now - elapsed;
     // Safe rooms still close at 80% total elapsed — applies pressure even after boss dies
     var closureMs     = Math.floor(floorMs * 0.80);
@@ -633,7 +633,7 @@ var GameScene = new Phaser.Class({
     }).setDepth(60).setOrigin(0.5, 1).setAlpha(0);
     bubble._speaker  = speaker;
     bubble._target   = spr;
-    bubble._expireAt = Date.now() + 3200;
+    bubble._expireAt = GameClock.now() + 3200;
 
     this.tweens.add({ targets: bubble, alpha: 1, duration: 200 });
     this._activeBubbles.push(bubble);
@@ -673,7 +673,7 @@ var GameScene = new Phaser.Class({
     }
 
     // Knockdown stun or shop open — suppress Carl input
-    var nowMs = Date.now();
+    var nowMs = GameClock.now();
     if (nowMs < this._knockdownUntil || this.registry.get('shopOpen')) {
       this.carl.getSprite().setVelocity(0, 0);
     } else {
@@ -694,8 +694,7 @@ var GameScene = new Phaser.Class({
     // ── Periodic auto-save ────────────────────────────────────────────────────
     if (nowMs - this._autoSaveTimer > 30000) {
       this._autoSaveTimer = nowMs;
-      var timerElapsed = Math.floor(nowMs - this._floorTimerStart);
-      SaveSystem.save(this.status, this.currentFloor, { floorTimerElapsed: timerElapsed });
+      this._saveNow();
       this.registry.set('savedFlash', true);
     }
 
@@ -1137,7 +1136,7 @@ var GameScene = new Phaser.Class({
         var actual = scene.carl.receiveHit(dmg, 'Mind Horror');
         if (actual > 0) {
           scene._lastKiller = 'Mind Horror';
-          scene._knockdownUntil = Math.max(scene._knockdownUntil, Date.now() + 600);
+          scene._knockdownUntil = Math.max(scene._knockdownUntil, GameClock.now() + 600);
           scene._floatText(scene.carl.x(), scene.carl.y() - 30, 'HEADACHE!', '#cc44aa', 12);
           scene.messages.push('MIND HORROR PSIONIC PULSE. YOUR HEAD FEELS LIKE IT\'S SPLITTING. DONUT IS UNAFFECTED AND SMUG ABOUT IT.');
           if (Math.random() < 0.5) scene.messages.push(MessageSystem.donutReaction('psionic'));
@@ -1705,9 +1704,28 @@ var GameScene = new Phaser.Class({
         if (isCrit) {
           scene.status.addViews(2500);
           _playCrit();
+          scene._hitStop(55);
           if (Math.random() < 0.25) scene.messages.push(MessageSystem.donutReaction('crit'));
         }
       }
+    });
+  },
+
+  _saveNow: function () {
+    SaveSystem.save(this.status, this.currentFloor, {
+      floorTimerElapsed: Math.floor(GameClock.now() - this._floorTimerStart),
+    });
+  },
+
+  // Brief freeze of the physics world on big hits — makes impacts feel heavier
+  _hitStop: function (ms) {
+    var scene = this;
+    if (!this.physics || !this.physics.world || this.physics.world.isPaused) return;
+    this.physics.world.pause();
+    this._hitStopActive = true;
+    this.time.delayedCall(ms, function () {
+      // Only undo our own pause, in case something else paused the world meanwhile
+      if (scene._hitStopActive) { scene._hitStopActive = false; scene.physics.world.resume(); }
     });
   },
 
@@ -1727,6 +1745,7 @@ var GameScene = new Phaser.Class({
     }
 
     this.status.kills++;
+    this._hitStop(70);
 
     // Skill XP on kill
     var ksu = this.status.addSkillXP(this.status.attackSkillName(), 8);
@@ -1756,7 +1775,7 @@ var GameScene = new Phaser.Class({
     // Followers grow on kills too — slower rate; Floor 2+ social system active
     if (this._floorCfg.social) {
       this.status.addFollowers(Math.floor(enemy.xpValue * 0.4));
-      this._lastKillTime = Date.now();
+      this._lastKillTime = GameClock.now();
     }
 
     // Spawn XP orbs
@@ -1766,7 +1785,7 @@ var GameScene = new Phaser.Class({
       var oy = enemy.sprite.y + (Math.random() - 0.5) * 30;
       var orb = scene.xpOrbs.create(ox, oy, 'xp_orb');
       orb._xp = Math.ceil(enemy.xpValue / numOrbs);
-      orb._spawnTime = Date.now();
+      orb._spawnTime = GameClock.now();
       orb.setDepth(6);
     }
 
@@ -1873,7 +1892,7 @@ var GameScene = new Phaser.Class({
   _spawnFairyDustCloud: function (x, y) {
     var scene = this;
     var RADIUS = 38;
-    var cloud = { x: x, y: y, r2: RADIUS * RADIUS, expiresAt: Date.now() + 3200, triggered: false };
+    var cloud = { x: x, y: y, r2: RADIUS * RADIUS, expiresAt: GameClock.now() + 3200, triggered: false };
     this._fairyDustClouds.push(cloud);
     var g = this.add.graphics().setDepth(14);
     g.fillStyle(0xff88ff, 0.30);
@@ -1990,7 +2009,7 @@ var GameScene = new Phaser.Class({
     if (msg) this.messages.push(msg);
 
     // Donut reacts to Carl being hurt
-    var now = Date.now();
+    var now = GameClock.now();
     if (!this._lastDonutReactTime || now - this._lastDonutReactTime > 4000) {
       this._lastDonutReactTime = now;
       var reaction = this.status.hpPercent() < 0.3
@@ -2020,7 +2039,7 @@ var GameScene = new Phaser.Class({
     this.time.delayedCall(140, function () {
       // Only zero stagger velocity if Carl hasn't moved under his own input
       // (input re-applies each frame, so this just clears the leftover impulse)
-      if (scene._knockdownUntil <= Date.now()) {
+      if (scene._knockdownUntil <= GameClock.now()) {
         spr.setVelocity(0, 0);
       }
     });
@@ -2075,7 +2094,7 @@ var GameScene = new Phaser.Class({
       this._floatText(cx, cy - 20, 'SMOKE BOMB!', '#cccccc', 11);
       // Stun enemies in radius
       this._getEnemiesInRadius(cx, cy, r).forEach(function (e) {
-        e._stunUntil = Date.now() + dur;
+        e._stunUntil = GameClock.now() + dur;
         e._flashTint(0x888888, dur);
       });
 
@@ -2090,7 +2109,7 @@ var GameScene = new Phaser.Class({
       // Pull aggro: redirect nearby enemies to lure point for duration
       var lureX = cx, lureY = cy;
       this._getEnemiesInRadius(cx, cy, lr).forEach(function (e) {
-        e._lureUntil = Date.now() + ldur;
+        e._lureUntil = GameClock.now() + ldur;
         e._lureX = lureX;
         e._lureY = lureY;
         e._aggroed = true;
@@ -2098,7 +2117,7 @@ var GameScene = new Phaser.Class({
       // Cancel lure after duration
       this.time.delayedCall(ldur, function () {
         scene.enemies.forEach(function (e) {
-          if (e._lureUntil && Date.now() >= e._lureUntil) {
+          if (e._lureUntil && GameClock.now() >= e._lureUntil) {
             e._lureUntil = 0;
           }
         });
@@ -2138,7 +2157,7 @@ var GameScene = new Phaser.Class({
 
     } else if (item.effect === 'scroll_swift') {
       var swiftDur = 10000;
-      this.status._swiftnessUntil = Date.now() + swiftDur;
+      this.status._swiftnessUntil = GameClock.now() + swiftDur;
       this._floatText(cx, cy - 20, 'SWIFTNESS!', '#aaffcc', 13);
       this.messages.push('SCROLL OF SWIFTNESS CONSUMED. SPEED DOUBLED FOR 10 SECONDS. TRY TO USE IT WISELY.');
       var scene2 = this;
@@ -2348,7 +2367,7 @@ var GameScene = new Phaser.Class({
       if (Math.random() < 0.5) {
         this.time.delayedCall(5800, function () {
           if (scene._currentSafeRoom !== entered) return;
-          scene.status._dexBuffUntil = Date.now() + 600000;
+          scene.status._dexBuffUntil = GameClock.now() + 600000;
           scene._floatText(scene.carl.x(), scene.carl.y() - 36, '+1 DEX (10 min)', '#aaffaa', 11);
           scene.messages.push('VENDING MACHINE IN CORNER. ONE WRAPPED CANDY DISPENSES. +1 DEX FOR 10 MINUTES. IT TASTES LIKE CHALK AND REGRET.');
           scene.time.delayedCall(600000, function () {
@@ -2436,7 +2455,7 @@ var GameScene = new Phaser.Class({
 
   getSafeRoomClosureStatus: function () {
     if (this._safeRoomsClosed) return { closed: true, secsLeft: 0 };
-    var secsLeft = Math.max(0, Math.ceil((this._safeRoomCloseAt - Date.now()) / 1000));
+    var secsLeft = Math.max(0, Math.ceil((this._safeRoomCloseAt - GameClock.now()) / 1000));
     return { closed: false, secsLeft: secsLeft };
   },
 
@@ -2609,7 +2628,7 @@ var GameScene = new Phaser.Class({
     this._floatText(this.carl.x(), this.carl.y() - 24, 'BLAST! -' + dmg, '#ff6622', 13);
     this.messages.push('ROT STICKER DETONATED. TAKE DOWN DEBUFF. "THAT SMELLED AWFUL." — DONUT.');
     // Knockdown: freeze Carl for 1.8s
-    this._knockdownUntil = Date.now() + 1800;
+    this._knockdownUntil = GameClock.now() + 1800;
     var cs = this.carl.getSprite();
     cs.setTint(0xff8844);
     this.time.delayedCall(1800, function () {
@@ -3162,6 +3181,23 @@ function _getFloorTimerMs(floor) {
 }
 
 // ── Module-level audio helpers ───────────────────────────────────────────────
+
+// Low-HP warning: a soft double thump
+function _playHeartbeat() {
+  var ctx = GameAudio.getCtx();
+  if (!ctx) return;
+  try {
+    [0, 0.17].forEach(function (off, i) {
+      var osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime + off;
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.frequency.setValueAtTime(75 - i * 10, t);
+      osc.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+      gain.gain.setValueAtTime(i ? 0.22 : 0.32, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.start(t); osc.stop(t + 0.15);
+    });
+  } catch (e) {}
+}
 
 function _playPickup() {
   var ctx = GameAudio.getCtx();

@@ -1,6 +1,8 @@
-var GAME_VERSION = '0.3.0+20260531-01';
+var GAME_VERSION = '0.3.1+20261011-01';
 [
   'src/sprites.js',
+  'src/systems/Settings.js',
+  'src/systems/GameClock.js',
   'src/systems/Audio.js',
   'src/systems/SaveSystem.js',
   'src/systems/CrawlerStatus.js',
@@ -15,6 +17,7 @@ var GAME_VERSION = '0.3.0+20260531-01';
   'src/scenes/ClassSelectScene.js',
   'src/scenes/GameScene.js',
   'src/scenes/UIScene.js',
+  'src/scenes/PauseScene.js',
   'src/scenes/DeathScene.js',
   'src/main.js',
 ].forEach(function (src) {

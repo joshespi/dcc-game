@@ -100,19 +100,20 @@ var CrawlerStatus = (function () {
     }
   };
 
+  // Apply one race or class entry: its stat deltas plus any granted distribution points.
+  CrawlerStatus.prototype._applyBlock = function (block) {
+    var self = this;
+    Object.keys(block.stats || {}).forEach(function (k) { self._applyStat(k, block.stats[k]); });
+    this.statPoints += block.statPoints || 0;
+  };
+
   // Floor 3 race + class pick: apply both stat blocks, grant distribution points.
   CrawlerStatus.prototype.applyRaceClass = function (raceKey, classKey) {
     var race = CrawlerStatus.RACES[raceKey];
     var cls  = CrawlerStatus.CLASSES[classKey];
     if (!race || !cls) return false;
-    var self = this;
-    function apply(deltas) {
-      if (!deltas) return;
-      Object.keys(deltas).forEach(function (k) { self._applyStat(k, deltas[k]); });
-    }
-    apply(race.stats);
-    apply(cls.stats);
-    this.statPoints += (race.statPoints || 0) + (cls.statPoints || 0);
+    this._applyBlock(race);
+    this._applyBlock(cls);
     this.race        = raceKey;
     this.className   = classKey;
     this.classChosen = true;
@@ -147,7 +148,7 @@ var CrawlerStatus = (function () {
   CrawlerStatus.prototype.addFavorites = function (n) { this.favorites += n; };
 
   CrawlerStatus.prototype.effectiveDex = function (now) {
-    now = now || Date.now();
+    now = now || GameClock.now();
     var bonus = (this._dexBuffUntil && now < this._dexBuffUntil) ? 1 : 0;
     return this.stats.dex + bonus;
   };
@@ -166,7 +167,7 @@ var CrawlerStatus = (function () {
                 + (this._ironSkinDefense || 0);
     var dmg = Math.max(1, raw - defense);
     this.hp = Math.max(0, this.hp - dmg);
-    this._lastDamageTime = Date.now();
+    this._lastDamageTime = GameClock.now();
     return dmg;
   };
 
@@ -270,7 +271,7 @@ var CrawlerStatus = (function () {
       // Crafted bandages carry a fixed healAmount; real potions use the level-scaled formula
       var healAmt = item.healAmount != null ? item.healAmount : this._potionHeal();
       var healed = this.heal(healAmt);
-      this._potionCdUntil = Date.now() + this.potionCooldownMs();
+      this._potionCdUntil = GameClock.now() + this.potionCooldownMs();
       this.hotlist[slot] = null;
       var next = this._findInInventory('potion');
       if (next) this.hotlist[slot] = next;
@@ -316,11 +317,11 @@ var CrawlerStatus = (function () {
   };
 
   CrawlerStatus.prototype.potionOnCooldown = function () {
-    return Date.now() < this._potionCdUntil;
+    return GameClock.now() < this._potionCdUntil;
   };
 
   CrawlerStatus.prototype.potionCooldownRemainSec = function () {
-    return Math.ceil(Math.max(0, this._potionCdUntil - Date.now()) / 1000);
+    return Math.ceil(Math.max(0, this._potionCdUntil - GameClock.now()) / 1000);
   };
 
   CrawlerStatus.prototype.usePotion = function () {
@@ -332,7 +333,7 @@ var CrawlerStatus = (function () {
     if (idx === -1) return 0;
     var item = this.inventory.splice(idx, 1)[0];
     var healAmt = item.healAmount != null ? item.healAmount : this._potionHeal();
-    this._potionCdUntil = Date.now() + this.potionCooldownMs();
+    this._potionCdUntil = GameClock.now() + this.potionCooldownMs();
     return this.heal(healAmt);
   };
 
@@ -374,22 +375,22 @@ var CrawlerStatus = (function () {
     // Refresh duration if already active
     for (var i = 0; i < this.debuffs.length; i++) {
       if (this.debuffs[i].type === type) {
-        this.debuffs[i].expiresAt = Date.now() + durationMs;
+        this.debuffs[i].expiresAt = GameClock.now() + durationMs;
         return;
       }
     }
     this.debuffs.push({
       type:         type,
-      expiresAt:    Date.now() + durationMs,
+      expiresAt:    GameClock.now() + durationMs,
       tickDamage:   tickDamage    || 0,
       tickInterval: tickIntervalMs || 1000,
-      lastTick:     Date.now(),
+      lastTick:     GameClock.now(),
     });
   };
 
   // Returns damage dealt this tick (for float text). Removes expired.
   CrawlerStatus.prototype.tickDebuffs = function () {
-    var now = Date.now();
+    var now = GameClock.now();
     var totalDmg = 0;
     for (var i = this.debuffs.length - 1; i >= 0; i--) {
       var d = this.debuffs[i];
@@ -407,7 +408,7 @@ var CrawlerStatus = (function () {
   };
 
   CrawlerStatus.prototype.hasDebuff = function (type, now) {
-    now = now || Date.now();
+    now = now || GameClock.now();
     for (var i = 0; i < this.debuffs.length; i++) {
       if (this.debuffs[i].type === type && this.debuffs[i].expiresAt > now) return true;
     }

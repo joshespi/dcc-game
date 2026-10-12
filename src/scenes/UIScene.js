@@ -55,7 +55,6 @@ var UIScene = new Phaser.Class({
     this._potionCount = 0;
     this._gameScene = null;
     this._hudUnlocked = false;
-    this._debuffStr     = null;
     this._achievementQueue = [];
   },
 
@@ -64,10 +63,20 @@ var UIScene = new Phaser.Class({
     var H = this.cameras.main.height;
     this.W = W; this.H = H;
     this._achievementQueue = []; // drop any badge left mid-flight by a prior floor
+    // Last-drawn HUD values (change detection). The scene object survives a stop/start
+    // but its text objects are rebuilt empty, so start each run with an empty cache.
+    this._hud = {};
+    this._statPtsTween = null;
+    this._lowHpTween = null;
+    this._nextBeat = 0;
 
     // ── Hurt vignette — full-screen red flash on damage ───────────────────────
     this._hurtVignette = this.add.rectangle(0, 0, W, H, 0xcc0000, 0)
       .setOrigin(0, 0).setDepth(190).setScrollFactor(0);
+
+    // Low-HP warning frame — pulses at the screen edge when HP is critical
+    this._lowHpFrame = this.add.rectangle(W / 2, H / 2, W - 8, H - 8)
+      .setStrokeStyle(8, 0xcc0000, 0.6).setFillStyle(0, 0).setDepth(189).setScrollFactor(0).setAlpha(0);
 
     // ── HUD panel backgrounds — subtle dark overlay so text reads over any tile ─
     // Right panel height matches MM_Y(48) + MM_SIZE(96) + 26 for views label below minimap
@@ -76,6 +85,8 @@ var UIScene = new Phaser.Class({
 
     // ── HP bar ───────────────────────────────────────────────────────────────
     this._hpBg = this.add.rectangle(14, 14, 180, 14, 0x220000).setOrigin(0, 0).setDepth(200);
+    // Trailing bar: shows the chunk just lost, then drains away behind the fill
+    this._hpGhost = this.add.rectangle(14, 14, 180, 14, 0xffeecc, 0.55).setOrigin(0, 0).setDepth(200.5);
     this._hpFill = this.add.rectangle(14, 14, 180, 14, 0xcc2222).setOrigin(0, 0).setDepth(201);
     this._hpBorder = this.add.rectangle(14, 14, 180, 14, 0x880000)
       .setOrigin(0, 0).setDepth(202).setFillStyle(0, 0).setStrokeStyle(1, 0xaa3333);
@@ -88,7 +99,8 @@ var UIScene = new Phaser.Class({
 
     // ── MP bar ────────────────────────────────────────────────────────────────
     this._mpBg   = this.add.rectangle(14, 30, 180, 8, 0x001122).setOrigin(0, 0).setDepth(200);
-    this._mpFill = this.add.rectangle(14, 30, 0,   8, 0x2255cc).setOrigin(0, 0).setDepth(201);
+    // Fills start full-width and are scaled with setDisplaySize; a 0-width rectangle can't be scaled
+    this._mpFill = this.add.rectangle(14, 30, 180, 8, 0x2255cc).setOrigin(0, 0).setDepth(201);
     this._mpBorder = this.add.rectangle(14, 30, 180, 8, 0x113366)
       .setOrigin(0, 0).setDepth(202).setFillStyle(0, 0).setStrokeStyle(1, 0x3366aa);
     this._mpLabel = this.add.text(17, 31, 'MP', {
@@ -100,7 +112,7 @@ var UIScene = new Phaser.Class({
 
     // ── XP bar ───────────────────────────────────────────────────────────────
     this._xpBg   = this.add.rectangle(14, 42, 180, 8, 0x111100).setOrigin(0, 0).setDepth(200);
-    this._xpFill = this.add.rectangle(14, 42, 0,   8, 0xccaa00).setOrigin(0, 0).setDepth(201);
+    this._xpFill = this.add.rectangle(14, 42, 180, 8, 0xccaa00).setOrigin(0, 0).setDepth(201);
     this._xpBorder = this.add.rectangle(14, 42, 180, 8, 0x665500)
       .setOrigin(0, 0).setDepth(202).setFillStyle(0, 0).setStrokeStyle(1, 0x887730);
 
@@ -108,6 +120,10 @@ var UIScene = new Phaser.Class({
     this._levelText = this.add.text(14, 54, '', {
       fontFamily: 'monospace', fontSize: '12px', color: '#ffdd57'
     }).setDepth(203).setOrigin(0, 0);
+
+    this._xpText = this.add.text(194, 55, '', {
+      fontFamily: 'monospace', fontSize: '10px', color: '#bba844'
+    }).setDepth(203).setOrigin(1, 0);
 
     // Unspent stat points indicator — pulses when points available
     this._statPtsText = this.add.text(14, 68, '', {
@@ -200,7 +216,7 @@ var UIScene = new Phaser.Class({
 
     // ── Social metrics — below minimap ───────────────────────────────────────
     this._viewsText = this.add.text(W - 10, MM_Y + MM_SIZE + 6, '', {
-      fontFamily: 'monospace', fontSize: '9px', color: '#888888', align: 'right'
+      fontFamily: 'monospace', fontSize: '9px', color: '#b4b4c6', align: 'right'
     }).setDepth(203).setOrigin(1, 0).setAlpha(0);
 
     // ── Action buttons — ATTACK (SPACE) and POTION (E) ───────────────────────
@@ -291,8 +307,9 @@ var UIScene = new Phaser.Class({
 
     // Persistent mini controls line — sits above the action buttons + message strips
     this._hint = this.add.text(W / 2, H - 64,
-      'WASD move   SPACE attack   E potion   Q missile   R surge   I inventory   K skills',
-      { fontFamily: 'monospace', fontSize: '10px', color: '#998aaa' }
+      'WASD move   SPACE attack   E interact   Q missile   R surge   I inventory   K skills   ESC menu',
+      { fontFamily: 'monospace', fontSize: '10px', color: '#c9bbdd',
+        backgroundColor: 'rgba(0,0,0,0.55)', padding: { x: 6, y: 2 } }
     ).setDepth(203).setOrigin(0.5);
     // Fade to dim after 14s — stays legible
     this.time.delayedCall(14000, function () {
@@ -465,10 +482,25 @@ var UIScene = new Phaser.Class({
         scene.registry.set('shopBuyIdx', scene._shopCursor);
       }
     });
-    this.input.keyboard.on('keydown-ESC', function () {
+    // ESC peels back one layer: TV, map, shop, inventory, skills — then opens the pause menu
+    this.input.keyboard.on('keydown-ESC', function (ev) {
+      if (ev.repeat) return; // a held ESC must not fall through to the pause menu
+      if (scene._tvOpen) { scene._dismissTV(); return; }
       if (scene._fmOpen) { scene.toggleFullMap(); return; }
-      if (scene._shopOpen) scene.registry.set('shopOpen', false);
-      if (scene._skillsOpen) scene._closeSkillsPanel();
+      if (scene._shopOpen) { scene.registry.set('shopOpen', false); return; }
+      if (scene._invOpen) { scene._toggleInventory(); return; }
+      if (scene._skillsOpen) { scene._closeSkillsPanel(); return; }
+      if (scene._gameScene.scene.isActive()) {
+        scene.scene.launch('PauseScene');
+        scene.scene.bringToTop('PauseScene');
+      }
+    });
+
+    // N toggles sound anywhere
+    this.input.keyboard.on('keydown-N', function (ev) {
+      if (ev.repeat) return;
+      var on = !GameSettings.toggle('muted');
+      scene._flashText(scene._notice, on ? 'SOUND ON' : 'SOUND OFF', 1000, 500);
     });
 
     this.input.keyboard.on('keydown-M', function () {
@@ -493,9 +525,9 @@ var UIScene = new Phaser.Class({
       if (scene._shopOpen && val) scene._refreshShopPanel(val);
     });
 
-    // Any key dismisses TV panel
-    this.input.keyboard.on('keydown', function () {
-      if (scene._tvOpen) scene._dismissTV();
+    // Any key dismisses TV panel (ESC handles it in its own chain above)
+    this.input.keyboard.on('keydown', function (ev) {
+      if (scene._tvOpen && ev.keyCode !== Phaser.Input.Keyboard.KeyCodes.ESC) scene._dismissTV();
     });
 
     // Cache GameScene reference — valid for lifetime of this UIScene instance
@@ -518,6 +550,38 @@ var UIScene = new Phaser.Class({
       msgs.onMessage(function (msg) { scene._routeMessage(msg); });
       msgPoll.remove();
     }, loop: true });
+
+    this._notice = this.add.text(W / 2, 96, '', {
+      fontFamily: 'monospace', fontSize: '12px', color: '#ffee99',
+      backgroundColor: 'rgba(0,0,0,0.7)', padding: { x: 8, y: 3 },
+    }).setOrigin(0.5).setDepth(410).setAlpha(0);
+  },
+
+  // Show a short HUD label, then fade it out
+  _flashText: function (obj, text, delay, duration) {
+    obj.setText(text).setAlpha(1);
+    this.tweens.killTweensOf(obj);
+    this.tweens.add({ targets: obj, alpha: 0, delay: delay, duration: duration });
+  },
+
+  // HP changed: punch the number, and on damage leave a ghost chunk that drains away
+  _pulseHp: function (prevHp, prevMax) {
+    var hud = this._hud, scene = this;
+    var now = Math.max(0, 180 * hud.hp / hud.maxHp);
+    this.tweens.killTweensOf(this._hpGhost);
+    if (prevHp === undefined || hud.hp >= prevHp) {
+      this._hpGhost.setDisplaySize(now, 14);
+      if (prevHp === undefined || hud.hp === prevHp) return; // first draw / max-HP-only change
+    } else {
+      this._hpGhost.setDisplaySize(Math.max(this._hpGhost.displayWidth, 180 * prevHp / prevMax), 14);
+      this.tweens.add({ targets: this._hpGhost, displayWidth: now, delay: 350, duration: 450, ease: 'Quad.easeIn' });
+    }
+    this.tweens.killTweensOf(this._hpText);
+    this._hpText.setScale(1.3).setColor(hud.hp < prevHp ? '#ffffff' : '#aaffaa');
+    this.tweens.add({
+      targets: this._hpText, scaleX: 1, scaleY: 1, duration: 220, ease: 'Quad.easeOut',
+      onComplete: function () { scene._hpText.setColor('#ff8888'); },
+    });
   },
 
   _routeMessage: function (msg) {
@@ -533,6 +597,11 @@ var UIScene = new Phaser.Class({
     }
   },
 
+  // Any HUD panel covering the play area (also used by the playtest harness)
+  _anyOverlayOpen: function () {
+    return this._invOpen || this._skillsOpen || this._shopOpen || this._fmOpen || this._tvOpen;
+  },
+
   _showAchievementBadge: function (text) {
     this._achievementQueue.push(text);
     if (this._achievementQueue.length === 1) this._flushAchievementQueue();
@@ -540,8 +609,13 @@ var UIScene = new Phaser.Class({
 
   _flushAchievementQueue: function () {
     if (!this._achievementQueue.length) return;
-    var text = this._achievementQueue[0];
     var scene = this;
+    // Hold the badge while a panel is open so it never sits on a panel title
+    if (this._anyOverlayOpen()) {
+      this.time.delayedCall(400, this._flushAchievementQueue, [], this);
+      return;
+    }
+    var text = this._achievementQueue[0];
     var W = this.W, H = this.H;
 
     var label = text.replace(/^ACHIEVEMENT[: ]*UNLOCKED?[: ]*/i, '')
@@ -987,7 +1061,7 @@ var UIScene = new Phaser.Class({
       '       #' + status.crawlerNumber,
       'CLASS  ' + (status.classChosen
         ? CrawlerStatus.RACES[status.race].name + ' ' + CrawlerStatus.CLASSES[status.className].name
-        : '— (Floor 3)'),
+        : '—  (chosen on Floor 3)'),
       'LEVEL  ' + status.level,
       'FLOOR  ' + status.floor,
       'KILLS  ' + status.kills,
@@ -1196,10 +1270,10 @@ var UIScene = new Phaser.Class({
         }).join(' + ');
         rows.push({
           label: (canCraft ? '⚒  ' : '·  ') + recipe.name,
-          color: canCraft ? '#ffcc66' : '#554433',
+          color: canCraft ? '#ffcc66' : '#a89880',
           statStr: recipe.desc,
           isSectionHeader: false,
-          dim: !canCraft,
+          dim: false,
           recipeIdx: ri,
           action: canCraft ? function (rIdx) {
             return function () { scene._doCraft(rIdx); };
@@ -1207,10 +1281,10 @@ var UIScene = new Phaser.Class({
         });
         rows.push({
           label: '      ' + matStr,
-          color: canCraft ? '#886644' : '#443322',
+          color: canCraft ? '#cc9966' : '#7d6f5c',
           statStr: '',
           isSectionHeader: false,
-          dim: true,
+          dim: false,
         });
       });
     }
@@ -1288,45 +1362,62 @@ var UIScene = new Phaser.Class({
       // dirty consumed by unified block below (also drives hotlist + potionCount)
     }
 
-    if (status.hp !== this._lastHp || status.maxHp !== this._lastMaxHp) {
-      this._lastHp = status.hp; this._lastMaxHp = status.maxHp;
+    if (status.hp !== this._hud.hp || status.maxHp !== this._hud.maxHp) {
+      var prevHp = this._hud.hp, prevMax = this._hud.maxHp;
+      this._hud.hp = status.hp; this._hud.maxHp = status.maxHp;
       var hpPct = status.hpPercent();
       this._hpFill.setDisplaySize(Math.max(0, 180 * hpPct), 14);
       var hpColor = hpPct > 0.5 ? 0xcc2222 : hpPct > 0.25 ? 0xff8800 : 0xff4444;
       this._hpFill.setFillStyle(hpColor);
       this._hpText.setText(status.hp + '/' + status.maxHp);
+      this._pulseHp(prevHp, prevMax);
     }
 
-    if (status.mp !== this._lastMp || status.maxMp !== this._lastMaxMp) {
-      this._lastMp = status.mp; this._lastMaxMp = status.maxMp;
+    // ── Low-HP warning: edge pulse + heartbeat ────────────────────────────────
+    var lowHp = status.hp > 0 && status.hpPercent() < 0.25 && this._hudUnlocked;
+    if (lowHp) {
+      if (!this._lowHpTween) {
+        this._lowHpFrame.setAlpha(0.15);
+        this._lowHpTween = this.tweens.add({
+          targets: this._lowHpFrame, alpha: 0.9, duration: 550,
+          yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
+        });
+      }
+      if (this.time.now >= this._nextBeat) { this._nextBeat = this.time.now + 1100; _playHeartbeat(); }
+    } else if (this._lowHpTween) {
+      this._lowHpTween.stop(); this._lowHpTween = null;
+      this._lowHpFrame.setAlpha(0);
+    }
+
+    if (status.mp !== this._hud.mp || status.maxMp !== this._hud.maxMp) {
+      this._hud.mp = status.mp; this._hud.maxMp = status.maxMp;
       this._mpFill.setDisplaySize(Math.max(0, 180 * status.mpPercent()), 8);
       this._mpText.setText(status.mp + '/' + status.maxMp);
     }
 
-    if (status.xp !== this._lastXp || status.xpToNext !== this._lastXpToNext) {
-      this._lastXp = status.xp; this._lastXpToNext = status.xpToNext;
+    if (status.xp !== this._hud.xp || status.xpToNext !== this._hud.xpToNext) {
+      this._hud.xp = status.xp; this._hud.xpToNext = status.xpToNext;
       this._xpFill.setDisplaySize(180 * status.xpPercent(), 8);
+      this._xpText.setText('XP ' + status.xp + '/' + status.xpToNext);
     }
 
-    if (status.level !== this._lastLevel) {
-      this._lastLevel = status.level;
+    if (status.level !== this._hud.level) {
+      this._hud.level = status.level;
       this._levelText.setText('LVL ' + status.level);
     }
-    if (status.floor !== this._lastFloor) {
-      this._lastFloor = status.floor;
+    if (status.floor !== this._hud.floor) {
+      this._hud.floor = status.floor;
       this._floorText.setText('F' + status.floor + ': ' + MessageSystem.floorName(status.floor));
     }
-    if (status.kills !== this._lastKills) {
-      this._lastKills = status.kills;
+    if (status.kills !== this._hud.kills) {
+      this._hud.kills = status.kills;
       this._killText.setText(status.kills + ' kills');
     }
 
     // ── Saved flash ───────────────────────────────────────────────────────────
     if (this.registry.get('savedFlash')) {
       this.registry.set('savedFlash', false);
-      this._savedText.setText('SAVED').setAlpha(1);
-      this.tweens.killTweensOf(this._savedText);
-      this.tweens.add({ targets: this._savedText, alpha: 0, delay: 1500, duration: 800 });
+      this._flashText(this._savedText, 'SAVED', 1500, 800);
     }
 
     // ── Hurt vignette trigger ─────────────────────────────────────────────────
@@ -1353,15 +1444,15 @@ var UIScene = new Phaser.Class({
 
     // ── Floor timer / exit status (1s granularity) ───────────────────────────
     if (gameScene && gameScene.getFloorTimerStatus) {
-      var stNow = Date.now();
+      var stNow = GameClock.now();
       if (!this._stairsLastCheck || stNow - this._stairsLastCheck >= 1000) {
         this._stairsLastCheck = stNow;
         var ft = gameScene.getFloorTimerStatus();
         var stStr;
         if (ft.unlocked) {
           stStr = 'EXIT OPEN';
-          if (this._stairsLastStr !== stStr) {
-            this._stairsLastStr = stStr;
+          if (this._hud.stairsStr !== stStr) {
+            this._hud.stairsStr = stStr;
             this._stairsText.setText(stStr).setColor('#44ffaa');
             this.tweens.killTweensOf(this._stairsText);
             this.tweens.add({
@@ -1372,8 +1463,8 @@ var UIScene = new Phaser.Class({
           }
         } else {
           stStr = ft.hasBoss ? 'BOSS: ALIVE' : 'EXIT SEALED';
-          if (this._stairsLastStr !== stStr) {
-            this._stairsLastStr = stStr;
+          if (this._hud.stairsStr !== stStr) {
+            this._hud.stairsStr = stStr;
             this._stairsText.setText(stStr).setColor('#cc7722');
           }
         }
@@ -1382,20 +1473,20 @@ var UIScene = new Phaser.Class({
 
     // ── Safe room closure countdown ───────────────────────────────────────────
     if (gameScene && gameScene.getSafeRoomClosureStatus) {
-      var scNow = Date.now();
+      var scNow = GameClock.now();
       if (!this._closureLastCheck || scNow - this._closureLastCheck >= 1000) {
         this._closureLastCheck = scNow;
         var sc = gameScene.getSafeRoomClosureStatus();
         if (sc.closed) {
-          if (this._closureLastStr !== 'SAFE ROOMS CLOSED') {
-            this._closureLastStr = 'SAFE ROOMS CLOSED';
+          if (this._hud.closureStr !== 'SAFE ROOMS CLOSED') {
+            this._hud.closureStr = 'SAFE ROOMS CLOSED';
             this._closureText.setText('SAFE ROOMS CLOSED').setColor('#cc2222').setAlpha(1);
           }
         } else if (sc.secsLeft <= 300) {
           // Show only in last 5 min before closure
           var cStr = 'SAFE: ' + _fmtMMSS(sc.secsLeft);
-          if (this._closureLastStr !== cStr) {
-            this._closureLastStr = cStr;
+          if (this._hud.closureStr !== cStr) {
+            this._hud.closureStr = cStr;
             var cCol = sc.secsLeft > 120 ? '#cc6622' : '#ff3300';
             this._closureText.setText(cStr).setColor(cCol).setAlpha(1);
           }
@@ -1430,8 +1521,8 @@ var UIScene = new Phaser.Class({
       }
     }
 
-    if (status.statPoints !== this._lastStatPts) {
-      this._lastStatPts = status.statPoints;
+    if (status.statPoints !== this._hud.statPts) {
+      this._hud.statPts = status.statPoints;
       if (status.statPoints > 0) {
         this._statPtsText.setText(status.statPoints + ' pts [I]');
         if (!this._statPtsTween) {
@@ -1448,7 +1539,7 @@ var UIScene = new Phaser.Class({
     }
 
     // ── Active debuffs ────────────────────────────────────────────────────────
-    var now2 = Date.now();
+    var now2 = GameClock.now();
     var newDebuffStr = '';
     if (status.debuffs && status.debuffs.length > 0) {
       for (var di = 0; di < status.debuffs.length; di++) {
@@ -1457,8 +1548,8 @@ var UIScene = new Phaser.Class({
         }
       }
     }
-    if (newDebuffStr !== this._debuffStr) {
-      this._debuffStr = newDebuffStr;
+    if (newDebuffStr !== this._hud.debuffStr) {
+      this._hud.debuffStr = newDebuffStr;
       this._debuffText.setText(newDebuffStr);
       if (newDebuffStr && !this._debuffPulseTween) {
         this._debuffPulseTween = this.tweens.add({
@@ -1610,14 +1701,16 @@ var UIScene = new Phaser.Class({
     }
 
     if (status && this._hudUnlocked) {
-      if (status.views !== this._lastViews || status.followers !== this._lastFollowers || status.favorites !== this._lastFavorites || status.gold !== this._lastGold) {
-        this._lastViews = status.views; this._lastFollowers = status.followers; this._lastFavorites = status.favorites; this._lastGold = status.gold;
+      if (status.views !== this._hud.views || status.followers !== this._hud.followers || status.favorites !== this._hud.favorites || status.gold !== this._hud.gold) {
+        this._hud.views = status.views; this._hud.followers = status.followers; this._hud.favorites = status.favorites; this._hud.gold = status.gold;
         var goldLine = status.gold > 0 ? '\n' + status.gold + 'g' : '';
         var favsLine = (status.floor >= 2 && status.favorites > 0) ? '\n' + _fmtN(status.favorites) + ' favs' : '';
         this._viewsText.setText(
           _fmtN(status.views) + ' views\n' +
           _fmtN(status.followers) + ' followers' + favsLine + goldLine
         );
+        // Grow the panel backing so favs/gold lines never hang off the edge
+        this._hudBgRight.setSize(214, Math.max(170, this._viewsText.y + this._viewsText.height + 2));
       }
     }
 
