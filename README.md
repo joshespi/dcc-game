@@ -11,13 +11,16 @@ Deployed at [https://dcc.joshespi.com](https://dcc.joshespi.com)
 ## Running locally
 
 ```bash
-cd /home/joshe/dcc-game
-python3 -m http.server 8090
+npm start
 ```
 
 Open [http://localhost:8090](http://localhost:8090) in your browser.
 
-> Phaser loads scripts via XHR — `file://` won't work, a local HTTP server is required.
+> A local HTTP server is required — `file://` won't work. Any static server on port 8090 is fine
+> (`python3 -m http.server 8090` also works if you have Python).
+
+The canvas scales to fit the window. To smoke-test the game headlessly (needs the server running):
+`npm run playtest` — it walks Floors 1–3, saves screenshots, and fails on console errors or an empty HUD.
 
 ## Controls
 
@@ -33,7 +36,9 @@ Open [http://localhost:8090](http://localhost:8090) in your browser.
 | I | Toggle inventory (tabs: All / Gear / Consumables / Crafting) |
 | K | Skills panel |
 | C | Craft selected recipe (when Crafting tab is open) |
-| Esc | Close panel |
+| Esc | Close the open panel — or open the **pause menu** (volume, mute, reduce shake & flashes, quit to title) |
+| N | Mute / unmute sound |
+| M | Full map |
 
 E priority when multiple prompts overlap: stairs → loot box → corpse → merchant → potion.
 

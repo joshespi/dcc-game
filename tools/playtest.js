@@ -52,6 +52,30 @@ async function main() {
     throw new Error('dccDebug never appeared');
   }
 
+  // Assertions feed the same error list, so any failure exits non-zero
+  function check(ok, msg) {
+    if (ok) return;
+    errors.push(stamp() + ' ASSERT: ' + msg);
+    console.log('  !! ASSERT FAILED: ' + msg);
+  }
+  async function ui(expr) {
+    return await page.evaluate((e) => { const u = window.game.scene.getScene('UIScene'); return new Function('u', 'return ' + e)(u); }, expr);
+  }
+  async function checkHud(where) {
+    const lvl = await ui('u._levelText.text'), kills = await ui('u._killText.text');
+    check(/^LVL \d+/.test(lvl), where + ': level text empty (got ' + JSON.stringify(lvl) + ')');
+    check(/kills/.test(kills), where + ': kill text empty (got ' + JSON.stringify(kills) + ')');
+  }
+
+  // Esc opens the pause menu when nothing is open, so only press it when something is.
+  async function closeOverlays() {
+    for (let i = 0; i < 3; i++) {
+      const open = await ui('u.scene.isActive("PauseScene") || u._anyOverlayOpen()');
+      if (!open) return;
+      await tap('Escape'); await wait(300);
+    }
+  }
+
   console.log(`→ navigating ${URL}`);
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('canvas', { timeout: 10000 });
@@ -97,6 +121,7 @@ async function main() {
   await wait(700);
   await shot('05-inventory');
   await tap('Escape'); await wait(300);
+  check(!(await ui('u._invOpen')), 'Esc should close the inventory');
 
   // Skills
   console.log('→ skills (K)');
@@ -104,6 +129,17 @@ async function main() {
   await wait(700);
   await shot('06-skills');
   await tap('Escape'); await wait(300);
+  check(!(await ui('u._skillsOpen')), 'Esc should close the skills panel');
+
+  // Pause menu: Esc with nothing open pauses the game; Esc again resumes
+  console.log('→ pause menu (Esc)');
+  await tap('Escape'); await wait(400);
+  check(await ui('u.scene.isActive("PauseScene")'), 'Esc with no panel open should open the pause menu');
+  check(await ui('u._gameScene.scene.isPaused() && u.scene.isPaused()'), 'GameScene and UIScene should be paused');
+  await shot('06b-pause');
+  await tap('Escape'); await wait(400);
+  check(!(await ui('u.scene.isActive("PauseScene")')), 'Esc should close the pause menu');
+  check(await ui('u._gameScene.scene.isActive() && u.scene.isActive()'), 'GameScene and UIScene should be running after resume');
 
   // Teleport to first safe room, open pack (silver Sanctuary box)
   console.log('→ teleport to first safe room');
@@ -137,7 +173,7 @@ async function main() {
   console.log('→ teleport to stairs + descend');
   await dccCall('teleportTo', 'stairs');
   await wait(800);
-  await tap('Escape'); await wait(300); // close any open shop/inv
+  await closeOverlays(); // close any open shop/inv
   await tap('KeyE');
   await wait(2500);
   await shot('11-descent');
@@ -147,19 +183,23 @@ async function main() {
   const sF2 = await dccState();
   console.log('  floor:', sF2 && sF2.floor);
   await shot('12-floor2');
+  await checkHud('floor 2');
 
   // ── Floor 2 → 3: kill boss, descend into race/class selection ───────────────
   console.log('→ floor 2 boss + descend');
   await dccCall('teleportTo', 'boss'); await wait(1200);
   await dccCall('killBoss');           await wait(1500);
   await dccCall('teleportTo', 'stairs'); await wait(800);
-  await tap('Escape'); await wait(300);
+  await closeOverlays();
   await tap('KeyE');   await wait(2600); // descend → ClassSelectScene
   const csActive = await page.evaluate(() =>
     window.game.scene.getScene('ClassSelectScene') &&
     window.game.scene.getScene('ClassSelectScene').scene.isActive());
   console.log('  class select active:', csActive);
   await shot('13-class-select');
+  await wait(500);
+  await tap('Enter'); await wait(400); // keyboard pick: first race
+  await shot('13b-class-step');
 
   console.log('→ pick Dvergr + Fighter');
   await page.evaluate(() =>
@@ -173,6 +213,7 @@ async function main() {
   });
   console.log('  floor 3 state:', JSON.stringify(sF3));
   await shot('14-floor3');
+  await checkHud('floor 3');
 
   console.log('→ floor 3 boss kill');
   await dccCall('teleportTo', 'boss'); await wait(1200);
