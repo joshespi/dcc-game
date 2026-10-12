@@ -126,9 +126,11 @@ var IntroScene = new Phaser.Class({
       var subLine2 = 'FLOOR ' + (saved.floor || 1) +
         '  |  ' + (saved.kills || 0) + ' KILLS';
       makeBtn('NEW GAME', 'wipe save, start fresh',    W / 2 - btnW / 2 - 16, btnY, btnW, function () { scene._startGame(true); });
-      makeBtn('RESUME',   subLine1 + '\n' + subLine2,  W / 2 + btnW / 2 + 16, btnY, btnW, function () { scene._startGame(false); });
+      makeBtn('RESUME',   subLine1 + '\n' + subLine2 + '\n[ENTER]',  W / 2 + btnW / 2 + 16, btnY, btnW, function () { scene._startGame(false); });
+      scene.input.keyboard.once('keydown-ENTER', function () { scene._startGame(false); });
     } else {
-      makeBtn('NEW GAME', 'press to begin', W / 2, btnY, btnW, function () { scene._startGame(true); });
+      makeBtn('NEW GAME', 'click or press [ENTER]', W / 2, btnY, btnW, function () { scene._startGame(true); });
+      scene.input.keyboard.once('keydown-ENTER', function () { scene._startGame(true); });
     }
   },
 
