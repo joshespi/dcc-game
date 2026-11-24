@@ -60,11 +60,11 @@ var RAGE_SOUL_QUOTA = 666;
 // floor 1 is the exception. Adding a floor = add a tileset row (rest inherits).
 var FLOOR_DEFAULT = {
   npc: 'bugaboo', bgColor: '#c8b898', tileset: 'tileset_f4',
-  denseDecor: true, social: true, gold: true, craftingDrops: false, tutorialFloor2: true,
+  social: true, gold: true, craftingDrops: false, tutorialFloor2: true,
 };
 var FLOOR_OVERRIDES = {
   1: { npc: 'guildmaster', bgColor: '#0a0812', tileset: 'tileset',
-       denseDecor: false, social: false, gold: false, craftingDrops: true, tutorialFloor2: false },
+       social: false, gold: false, craftingDrops: true, tutorialFloor2: false },
   2: { tileset: 'tileset_f2' },
   3: { tileset: 'tileset_f3' },
   4: { tileset: 'tileset_f4' },
@@ -77,6 +77,25 @@ var LEVEL_MILESTONES = {
   5:  'BORANT CORPORATION: LEVEL 5 MILESTONE. YOU ARE NOW STATISTICALLY UNLIKELY TO DIE IN THE NEXT FOUR MINUTES. ENJOY IT.',
   10: 'BORANT CORPORATION: LEVEL 10. ANOMALOUS SURVIVAL DETECTED. LEGAL HAS BEEN NOTIFIED.',
 };
+
+// Indices 7–10 and 27–38 hold floor variations; 11–26 encode exposed wall edges.
+function _paintedTile(tiles, x, y) {
+  var row = tiles[y], tile = row[x];
+  if (tile === DungeonGenerator.FLOOR) {
+    var blockX = x >> 1, blockY = y >> 1;
+    var hash = Math.imul(blockX, 73856093) ^ Math.imul(blockY, 19349663);
+    var variant = (hash ^ (hash >>> 5)) & 3;
+    var first = variant === 0 ? 7 : 27 + 4 * (variant - 1);
+    return first + (x % 2) + 2 * (y % 2);
+  }
+  if (tile !== DungeonGenerator.WALL) return tile;
+  var mask = 0;
+  if (y > 0 && tiles[y - 1][x] !== tile) mask |= 1;
+  if (x + 1 < row.length && row[x + 1] !== tile) mask |= 2;
+  if (y + 1 < tiles.length && tiles[y + 1][x] !== tile) mask |= 4;
+  if (x > 0 && row[x - 1] !== tile) mask |= 8;
+  return 11 + mask;
+}
 
 var GameScene = new Phaser.Class({
   Extends: Phaser.Scene,
@@ -124,9 +143,7 @@ var GameScene = new Phaser.Class({
     this.dungeonData = dungeon;
 
     // ── Build tilemap ───────────────────────────────────────────────────────
-    // Tile index mapping: 0=floor,1=wall,2=stairs,3=door,4=start
-    // Our tileset horizontal strip matches these indices
-    this._buildTilemap(dungeon.tiles, MAP_W, MAP_H);
+    this._buildTilemap(dungeon.tiles);
 
     // ── Floor decorations ────────────────────────────────────────────────────
     this._spawnFloorDecor(dungeon.tiles, MAP_W, MAP_H);
@@ -170,6 +187,13 @@ var GameScene = new Phaser.Class({
     if (this._guildHall) {
       var ghCX = (this._guildHall.x + Math.floor(this._guildHall.w / 2)) * 32 + 16;
       var ghCY = (this._guildHall.y + Math.floor(this._guildHall.h / 2) - 1) * 32 + 16;
+      var left = (this._guildHall.x + 1) * 32 + 22;
+      var top = (this._guildHall.y + 1) * 32 + 22;
+      var right = (this._guildHall.x + this._guildHall.w - 1) * 32 - 22;
+      this.add.image(left, top, 'bookcase').setDepth(3);
+      this.add.image(right, top, 'bookcase').setDepth(3);
+      this.add.image(ghCX, top, 'guild_banner').setDepth(3);
+      this.add.image(ghCX, top + 12, 'lamplight').setTint(0xffbd71).setDepth(2);
       this._guildNPC = this.add.image(ghCX, ghCY, npcKey).setDepth(8).setScale(1.2);
       this.tweens.add({
         targets: this._guildNPC, alpha: 0.75, duration: 1200,
@@ -234,7 +258,7 @@ var GameScene = new Phaser.Class({
       this._bossEnemy = bossEnemy;
     } else if (bossAlreadyKilled && this._bossRoom) {
       // Door stays open if boss was already dead at save
-      this.wallLayer.putTileAt(DungeonGenerator.FLOOR, this._bossRoom.doorX, this._bossRoom.doorY);
+      this._setBossDoor(false);
     }
 
     // ── Loot boxes ──────────────────────────────────────────────────────────
@@ -628,7 +652,7 @@ var GameScene = new Phaser.Class({
     var bubble = this.add.text(spr.x, spr.y - 32, dialogue, {
       fontFamily: 'monospace', fontSize: '11px', color: '#ffffff',
       stroke: '#000000', strokeThickness: 3,
-      backgroundColor: 'rgba(0,0,0,0.65)', padding: { x: 6, y: 4 },
+      backgroundColor: '#172730', padding: { x: 9, y: 5 },
       align: 'center', wordWrap: { width: 320, useAdvancedWrap: true }
     }).setDepth(60).setOrigin(0.5, 1).setAlpha(0);
     bubble._speaker  = speaker;
@@ -1037,39 +1061,33 @@ var GameScene = new Phaser.Class({
 
   // ── Private helpers ───────────────────────────────────────────────────────
 
-  _buildTilemap: function (tiles, mapW, mapH) {
-    // Tile indices: 0=floor, 1=wall, 2=stairs, 3=door, 4=start, 5=safe_room
-    // All match tileset strip positions directly
+  _buildTilemap: function (tiles) {
+    // The generator's logical tiles also drive the minimap, navigation and saves.
+    // Only the render layer uses material quadrants and exposed wall edges.
+    var painted = tiles.map(function (row, y) {
+      return row.map(function (tile, x) {
+        return _paintedTile(tiles, x, y);
+      });
+    });
     var tileKey = this._floorCfg.tileset;
-    var map = this.make.tilemap({ data: tiles, tileWidth: 32, tileHeight: 32 });
+    var map = this.make.tilemap({ data: painted, tileWidth: 32, tileHeight: 32 });
     var tileset = map.addTilesetImage(tileKey, tileKey, 32, 32, 0, 0);
-    this.groundLayer = map.createLayer(0, tileset, 0, 0);
-    this.groundLayer.setDepth(0);
+    this.groundLayer = map.createLayer(0, tileset, 0, 0).setDepth(0);
     this.wallLayer = this.groundLayer;
-    // Only walls block movement — all other tile types are walkable
-    this.wallLayer.setCollision([1]);
+    this.wallLayer.setCollisionBetween(11, 26);
   },
 
   _spawnFloorDecor: function (tiles, mapW, mapH) {
-    var gr = this.add.graphics().setDepth(1); // just above ground layer (0)
-    var isF2 = this._floorCfg.denseDecor;
-    // Floor 2+: denser cracks/rubble; Floor 1: standard 4%
-    var density = isF2 ? 0.10 : 0.04;
-    for (var ty = 1; ty < mapH - 1; ty++) {
-      for (var tx = 1; tx < mapW - 1; tx++) {
-        var t = tiles[ty][tx];
-        if (t !== DungeonGenerator.FLOOR && t !== DungeonGenerator.START) continue;
-        if (Math.random() > density) continue;
-        var wx = tx * 32, wy = ty * 32;
-        var type;
-        if (isF2) {
-          // Floor 2: skew heavily toward cracks (2) and sharp rocks (5), some rubble (3)
-          var r = Math.random();
-          type = r < 0.40 ? 2 : r < 0.70 ? 5 : r < 0.85 ? 3 : Math.floor(Math.random() * 3);
-        } else {
-          type = Math.floor(Math.random() * 5);
-        }
-        _drawDecor(gr, wx, wy, type);
+    var floor = Math.min(this.currentFloor, 4);
+    var color = [0xffa348, 0xc0dfeb, 0x5bcfe0, 0xffa54c][floor - 1];
+    // One candidate column per bay. Fixtures mount only on a south-facing wall.
+    for (var y = 1; y < mapH - 1; y++) {
+      for (var x = 3 + (y * 7 + floor) % 13; x < mapW - 1; x += 13) {
+        if (tiles[y][x] !== DungeonGenerator.WALL || tiles[y + 1][x] === DungeonGenerator.WALL) continue;
+        if ((x + y) % 3 !== 0) continue;
+        var wx = x * 32 + 16, wy = y * 32 + 20;
+        this.add.image(wx, wy + 12, 'lamplight').setTint(color).setDepth(1);
+        this.add.image(wx, wy, 'lamp' + floor).setDepth(2);
       }
     }
   },
@@ -1082,11 +1100,8 @@ var GameScene = new Phaser.Class({
       var iw   = (sr.w - 2) * 32;   // interior width (excl. walls)
       var ix   = (sr.x + 1) * 32;   // interior left edge
 
-      // Counter — top interior wall, full width
-      gr.fillStyle(0x7a5c3a, 1.0);
-      gr.fillRect(ix, ry + 36, iw, 10);
-      gr.fillStyle(0x9a7c5a, 0.9);
-      gr.fillRect(ix, ry + 36, iw, 3);  // highlight edge
+      this.add.image(ix + iw / 2, ry + 42, 'diner').setDepth(3);
+      this.add.image(ix + iw - 22, ry + 42, 'supply_crate').setDepth(3);
 
       // Water fountain — left interior, mid-height
       var fontY = ry + Math.floor(sr.h / 2) * 32 - 4;
@@ -2512,17 +2527,41 @@ var GameScene = new Phaser.Class({
     return cx >= left && cx <= right && cy >= top && cy <= bottom;
   },
 
+  _setBossDoor: function (sealed) {
+    var x = this._bossRoom.doorX, y = this._bossRoom.doorY;
+    var tiles = this.dungeonData.tiles;
+    tiles[y][x] = sealed ? DungeonGenerator.WALL : DungeonGenerator.FLOOR;
+    var layer = this.wallLayer;
+    [[x, y], [x-1, y], [x+1, y], [x, y-1], [x, y+1]].forEach(function (cell) {
+      var tx = cell[0], ty = cell[1];
+      if (tiles[ty] && tiles[ty][tx] !== undefined) layer.putTileAt(_paintedTile(tiles, tx, ty), tx, ty);
+    });
+  },
+
   _checkBossRoomEntry: function () {
     if (!this._bossRoom || this._bossTriggered) return;
     if (!this._isInsideRoom(this.carl.x(), this.carl.y(), this._bossRoom)) return;
 
     this._bossTriggered = true;
     // Seal the door behind Carl — wall tile at door position
-    this.wallLayer.putTileAt(DungeonGenerator.WALL, this._bossRoom.doorX, this._bossRoom.doorY);
+    this._setBossDoor(true);
     this.cameras.main.shake(500, 0.018);
     var scene = this;
     var flavor = _bossFlavor(this._bossEnemy ? this._bossEnemy._bossType : 'hoarder');
     var b = this._bossEnemy;
+    if (b) {
+      var plate = this.add.rectangle(0, 0, 280, 44, 0x14232c, 0.96)
+        .setOrigin(0).setStrokeStyle(1, 0xc69962);
+      var portrait = this.add.image(23, 22, b.sprite.texture.key).setDisplaySize(38, 38);
+      var name = this.add.text(48, 22, b.displayName(), {
+        fontFamily: 'monospace', fontSize: '15px', color: '#ffdb9e',
+        wordWrap: { width: 225 },
+      }).setOrigin(0, 0.5);
+      var card = this.add.container((this.cameras.main.width - 280) / 2, 110, [plate, portrait, name])
+        .setScrollFactor(0).setDepth(201);
+      this.tweens.add({ targets: card, alpha: 0, delay: 1550, duration: 300,
+        onComplete: function () { card.destroy(); } });
+    }
     var isRepeat = b && b._bossNativeFloor != null && this.currentFloor > b._bossNativeFloor;
     this.messages.push(isRepeat && flavor.introDeep ? flavor.introDeep : flavor.intro);
     this.time.delayedCall(1200, function () { scene.messages.push(flavor.introDelayed); });
@@ -2568,7 +2607,7 @@ var GameScene = new Phaser.Class({
     }
     // Unseal door + unlock stairs
     if (this._bossRoom) {
-      this.wallLayer.putTileAt(DungeonGenerator.FLOOR, this._bossRoom.doorX, this._bossRoom.doorY);
+      this._setBossDoor(false);
     }
     this._stairsUnlocked = true;
     this.status.bossKilledFloor = this.currentFloor;
@@ -3119,58 +3158,6 @@ function _dist2(ax, ay, bx, by) {
 function _boxContents(box) {
   if (Array.isArray(box._contents)) return box._contents;
   return box._contents ? [box._contents] : [];
-}
-
-// ── Floor decoration painter ──────────────────────────────────────────────────
-// Draws a single floor prop at world position (wx,wy) using Phaser Graphics.
-// type 0-4: bones, puddle, cracks, rubble, stain
-function _drawDecor(gr, wx, wy, type) {
-  var ox = wx + 4 + Math.floor(Math.random() * 24);
-  var oy = wy + 4 + Math.floor(Math.random() * 24);
-  if (type === 0) {
-    // Bone fragments — two short white sticks
-    gr.fillStyle(0xc8c0a0, 0.55);
-    gr.fillRect(ox, oy, 7, 2);
-    gr.fillRect(ox + 3, oy - 3, 2, 7);
-    gr.fillStyle(0xa09878, 0.4);
-    gr.fillRect(ox + 9, oy + 4, 5, 2);
-  } else if (type === 1) {
-    // Puddle — dark ellipse with sheen
-    gr.fillStyle(0x223344, 0.50);
-    gr.fillEllipse(ox, oy, 18, 10);
-    gr.fillStyle(0x334455, 0.30);
-    gr.fillEllipse(ox - 2, oy - 1, 8, 4);
-  } else if (type === 2) {
-    // Floor cracks — two thin lines
-    gr.lineStyle(1, 0x181420, 0.7);
-    gr.beginPath();
-    gr.moveTo(ox, oy); gr.lineTo(ox + 9, oy + 5); gr.lineTo(ox + 14, oy + 3);
-    gr.strokePath();
-    gr.beginPath();
-    gr.moveTo(ox + 2, oy + 7); gr.lineTo(ox + 7, oy + 10);
-    gr.strokePath();
-  } else if (type === 3) {
-    // Rubble pebbles — scattered dots
-    gr.fillStyle(0x6a6070, 0.55);
-    for (var i = 0; i < 5; i++) {
-      gr.fillRect(ox + Math.floor(Math.random() * 14), oy + Math.floor(Math.random() * 10), 2, 2);
-    }
-  } else if (type === 4) {
-    // Dark stain — irregular blotch
-    gr.fillStyle(0x110a18, 0.45);
-    gr.fillEllipse(ox, oy, 14, 9);
-    gr.fillStyle(0x1a1228, 0.25);
-    gr.fillEllipse(ox + 4, oy + 2, 8, 5);
-  } else {
-    // Sharp rocks — jagged grey-brown shards (Floor 2 hazard underfoot)
-    gr.fillStyle(0x8a7a6a, 0.70);
-    gr.fillTriangle(ox, oy + 6, ox + 4, oy, ox + 8, oy + 6);
-    gr.fillStyle(0x6a5a4a, 0.60);
-    gr.fillTriangle(ox + 5, oy + 7, ox + 10, oy + 1, ox + 14, oy + 7);
-    gr.fillStyle(0xaa9a8a, 0.40);
-    gr.fillTriangle(ox + 1, oy + 1, ox + 3, oy, ox + 3, oy + 2);
-    gr.fillTriangle(ox + 6, oy + 2, ox + 9, oy + 1, ox + 9, oy + 3);
-  }
 }
 
 // ── Floor timer scaling ───────────────────────────────────────────────────────

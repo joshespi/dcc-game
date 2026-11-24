@@ -30,6 +30,7 @@ var DeathScene = new Phaser.Class({
     var scene = this;
 
     this.cameras.main.setBackgroundColor('#000000');
+    this.add.image(0, 0, 'collapse').setOrigin(0).setTint(0x66504e).setAlpha(0.44);
     this.cameras.main.fadeIn(700, 40, 0, 0);
 
     // ── Scanlines ─────────────────────────────────────────────────────────────
@@ -49,13 +50,13 @@ var DeathScene = new Phaser.Class({
     }).setOrigin(0.5).setAlpha(0).setDepth(10));
 
     toFade.push(this.add.text(W / 2, H * 0.14, 'BORANT CORPORATION THANKS YOU FOR YOUR PARTICIPATION', {
-      fontFamily: 'monospace', fontSize: '10px', color: '#443333',
+      fontFamily: 'monospace', fontSize: '10px', color: '#c3a08e',
     }).setOrigin(0.5).setAlpha(0).setDepth(10));
 
     // ── Dossier card (left) ────────────────────────────────────────────────────
     var cardX = W / 2 - 340, cardY = H * 0.19;
     var cardW = 310, cardH = 262;
-    this.add.rectangle(cardX, cardY, cardW, cardH, 0x0a0810, 0.92).setOrigin(0, 0).setDepth(8);
+    this.add.rectangle(cardX, cardY, cardW, cardH, 0x111d25, 0.92).setOrigin(0, 0).setDepth(8);
     this.add.rectangle(cardX, cardY, cardW, cardH, 0x882222)
       .setOrigin(0, 0).setDepth(9).setFillStyle(0, 0).setStrokeStyle(1, 0xaa3333);
 
@@ -82,9 +83,9 @@ var DeathScene = new Phaser.Class({
     // ── Stat block (right of dossier) ──────────────────────────────────────────
     var statX = W / 2 - 16, statY = cardY;
     var statW = 150, statH = cardH;
-    this.add.rectangle(statX, statY, statW, statH, 0x080614, 0.92).setOrigin(0, 0).setDepth(8);
-    this.add.rectangle(statX, statY, statW, statH, 0x443366)
-      .setOrigin(0, 0).setDepth(9).setFillStyle(0, 0).setStrokeStyle(1, 0x6655aa);
+    this.add.rectangle(statX, statY, statW, statH, 0x111d25, 0.92).setOrigin(0, 0).setDepth(8);
+    this.add.rectangle(statX, statY, statW, statH, 0x547780)
+      .setOrigin(0, 0).setDepth(9).setFillStyle(0, 0).setStrokeStyle(1, 0x547780);
 
     toFade.push(this.add.text(statX + statW / 2, statY + 10, 'ATTRIBUTES', {
       fontFamily: 'monospace', fontSize: '10px', color: '#665588',
@@ -110,7 +111,7 @@ var DeathScene = new Phaser.Class({
         fontFamily: 'monospace', fontSize: '10px', color: '#bbaacc',
       }).setOrigin(1, 0.5).setDepth(10).setAlpha(0));
       // Bar bg
-      scene.add.rectangle(BAR_X, by, BAR_MAX_W, BAR_H, 0x221133).setOrigin(0, 0).setDepth(10);
+      scene.add.rectangle(BAR_X, by, BAR_MAX_W, BAR_H, 0x253a43).setOrigin(0, 0).setDepth(10);
       // Bar fill — width proportional to stat / cap
       var fillW = Math.max(2, Math.floor(BAR_MAX_W * sd[1] / sd[2]));
       var fillBar = scene.add.rectangle(BAR_X, by, fillW, BAR_H, Phaser.Display.Color.HexStringToColor(sd[3]).color)
@@ -174,7 +175,7 @@ var DeathScene = new Phaser.Class({
 
     // ── Restart prompt ────────────────────────────────────────────────────────
     var restartText = this.add.text(W / 2, H * 0.90, '[ PRESS ANY KEY TO CRAWL AGAIN ]', {
-      fontFamily: 'monospace', fontSize: '14px', color: '#ffdd57',
+      fontFamily: 'monospace', fontSize: '14px', color: '#ffd592',
     }).setOrigin(0.5).setAlpha(0).setDepth(10);
     toFade.push(restartText);
 
@@ -251,7 +252,7 @@ function _getBorantRating(floor, kills, level) {
   };
   if (score > 300) return {
     label: 'BORANT RATING: ACCEPTABLE',
-    color: '#ffdd57',
+    color: '#ffd592',
     flavor: 'ADEQUATE ENTERTAINMENT VALUE. BORANT NOTES YOUR EFFORT WITH MILD APPROVAL.',
   };
   if (score > 120) return {

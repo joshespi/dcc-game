@@ -5,6 +5,7 @@ var Carl = (function () {
   var ATTACK_DUR  = 180;   // ms the hitbox is active
   var IFRAMES     = 700;   // ms of invincibility after hit
   var HEAL_KEY_CD = 8000;  // ms between E-key potion use
+  var FACING_ANGLE = { right: 0, down: 90, left: 180, up: -90 };
 
   function Carl(scene, x, y, status) {
     this.scene   = scene;
@@ -22,7 +23,6 @@ var Carl = (function () {
     this._iframeTimer  = 0;
     this._healTimer    = 0;
     this._attackActive = false;
-    this._lastTex      = '';
     this._attackType   = 'punch'; // alternates punch / kick
     this._swingBox     = null;
     this._onHit        = null; // callback(damage, source)
@@ -74,15 +74,6 @@ var Carl = (function () {
 
     sp.setVelocity(vx, vy);
 
-    var inIframe = now - this._iframeTimer < IFRAMES;
-    if (inIframe || this._wasIframe || this.facing !== this._lastFacing) {
-      var flashOn = inIframe && Math.floor(now / 80) % 2 === 0;
-      var tex     = (flashOn ? 'carl_hit_' : 'carl_') + this.facing;
-      if (tex !== this._lastTex) { this._lastTex = tex; sp.setTexture(tex); }
-      this._wasIframe   = inIframe;
-      this._lastFacing  = this.facing;
-    }
-
     // ── Melee attack ──────────────────────────────────────────────────────
     if (Phaser.Input.Keyboard.JustDown(keys.attack) && now - this._attackTimer > ATTACK_CD) {
       this._startAttack(now);
@@ -94,12 +85,27 @@ var Carl = (function () {
       if (this.slashSprite) this.slashSprite.setAlpha(0).setVisible(false);
     }
 
+    var elapsed = now - this._attackTimer;
+    var moving = vx !== 0 || vy !== 0;
+    var frame = moving ? [1, 0, 2, 0][Math.floor(now / 105) % 4] : 0;
+    var direction = this.facing;
+    if (this._attackActive) {
+      direction = this._swingFacing;
+      frame = elapsed < 115 ? (this._attackType === 'punch' ? 3 : 4) : 1;
+    }
+    var texture = 'carl_' + direction;
+    if (sp.texture.key !== texture || sp.frame.name !== frame) sp.setTexture(texture, frame);
+    var hurt = now - this._iframeTimer < IFRAMES;
+    var reduced = GameSettings.get('reduceShake');
+    sp.setTint(hurt && (reduced || Math.floor(now / 100) % 2 === 0) ? 0xffa79a : 0xffffff);
+
     // Potion use is handled by GameScene (E key has priority: stairs > loot > potion)
   };
 
   Carl.prototype._startAttack = function (now) {
     this._attackTimer  = now;
     this._attackActive = true;
+    this._swingFacing = this.facing;
     // Alternate punch → kick → punch ...
     this._attackType = (this._attackType === 'punch') ? 'kick' : 'punch';
 
@@ -115,6 +121,7 @@ var Carl = (function () {
     var sy = this.sprite.y + oy;
 
     this.slashSprite.setPosition(sx, sy);
+    this.slashSprite.setAngle(FACING_ANGLE[this.facing]);
     this.slashSprite.setVisible(true).setAlpha(0.9);
     this.scene.tweens.add({
       targets: this.slashSprite,

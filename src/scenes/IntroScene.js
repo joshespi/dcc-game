@@ -10,6 +10,7 @@ var IntroScene = new Phaser.Class({
 
     this.cameras.main.setBackgroundColor('#000000');
     this._started = false;
+    this._buttonsReady = false;
 
     // ── Phase 1: Borant Corporation ident ────────────────────────────────────
     var borantLogo = this.add.text(W / 2, H / 2 - 18, 'BORANT CORPORATION', {
@@ -59,30 +60,21 @@ var IntroScene = new Phaser.Class({
     var scene = this;
     this.cameras.main.setBackgroundColor('#0a0812');
 
+    scene.add.image(0, 0, 'collapse').setOrigin(0);
     var lines = [
-      { text: 'DUNGEON CRAWLER CARL',
-        size: 38, color: '#ffdd57', y: H * 0.15, delay: 0 },
-      { text: '─────────────────────────────────────────',
-        size: 14, color: '#333355', y: H * 0.24, delay: 300 },
-      { text: 'The surface has collapsed.',
-        size: 18, color: '#ccbbff', y: H * 0.32, delay: 700 },
-      { text: 'Forty-seven billion humans have been deposited\ninto the World Dungeon.',
-        size: 15, color: '#9999bb', y: H * 0.41, delay: 1400 },
-      { text: 'You are Carl.  Your cat is Donut.\nShe is not pleased.',
-        size: 15, color: '#9999bb', y: H * 0.52, delay: 2400 },
-      { text: 'BORANT CORPORATION THANKS YOU FOR YOUR PARTICIPATION.',
-        size: 11, color: '#443355', y: H * 0.62, delay: 3400 },
+      { text: 'DUNGEON CRAWLER', size: 22, color: '#ffda99', y: 45, delay: 0 },
+      { text: 'CARL', size: 74, color: '#fff0d2', y: 63, delay: 0 },
+      { text: 'The surface has collapsed.', size: 18, color: '#ffffff', y: 169, delay: 700 },
+      { text: 'Forty-seven billion humans have been deposited\ninto the World Dungeon.', size: 14, color: '#ebdfd2', y: 207, delay: 1400 },
+      { text: 'You are Carl. Your cat is Donut.\nShe is not pleased.', size: 14, color: '#ebdfd2', y: 261, delay: 2400 },
+      { text: 'BORANT CORPORATION THANKS YOU FOR YOUR PARTICIPATION.', size: 10, color: '#dfc79f', y: 326, delay: 3400 },
     ];
-
     lines.forEach(function (l) {
-      var txt = scene.add.text(W / 2, l.y, l.text, {
-        fontFamily: 'monospace',
-        fontSize: l.size + 'px',
-        color: l.color,
-        align: 'center',
-        lineSpacing: 6,
-      }).setOrigin(0.5).setAlpha(0);
-
+      var txt = scene.add.text(44, l.y, l.text, {
+        fontFamily: 'monospace', fontSize: l.size + 'px', color: l.color,
+        fontStyle: l.delay === 0 ? 'bold' : 'normal', lineSpacing: 4,
+        stroke: '#111323', strokeThickness: 3,
+      }).setAlpha(0);
       scene.time.delayedCall(l.delay, function () {
         scene.tweens.add({ targets: txt, alpha: 1, duration: 600, ease: 'Sine.easeIn' });
       });
@@ -101,8 +93,8 @@ var IntroScene = new Phaser.Class({
 
     function makeBtn(label, sub, x, y, w, onClick) {
       var h = 72;
-      var bg = scene.add.rectangle(x, y, w, h, 0x111122, 0.85)
-        .setStrokeStyle(2, 0xffdd57, 0.7).setInteractive({ useHandCursor: true });
+      var bg = scene.add.rectangle(x, y, w, h, 0x121e27, 0.96)
+        .setStrokeStyle(2, 0xe1ad64, 1).setInteractive({ useHandCursor: true });
       var t = scene.add.text(x, y - 14, label, {
         fontFamily: 'monospace', fontSize: '18px', color: '#ffdd57',
       }).setOrigin(0.5);
@@ -110,15 +102,15 @@ var IntroScene = new Phaser.Class({
         fontFamily: 'monospace', fontSize: '10px', color: '#9999bb',
         align: 'center', lineSpacing: 4,
       }).setOrigin(0.5);
-      bg.on('pointerover', function () { bg.setFillStyle(0x222244, 0.95); t.setColor('#ffffff'); });
-      bg.on('pointerout',  function () { bg.setFillStyle(0x111122, 0.85); t.setColor('#ffdd57'); });
+      bg.on('pointerover', function () { bg.setFillStyle(0x253a43, 0.96); t.setColor('#ffffff'); });
+      bg.on('pointerout',  function () { bg.setFillStyle(0x121e27, 0.96); t.setColor('#ffdd57'); });
       bg.on('pointerdown', onClick);
       [bg, t, s].forEach(function (o) { o.setAlpha(0); });
       scene.tweens.add({ targets: [bg, t, s], alpha: 1, duration: 500 });
       return { bg: bg, t: t, s: s };
     }
 
-    var btnY = H * 0.80;
+    var btnY = H * 0.85;
     var btnW = 280;
     if (saved) {
       var subLine1 = 'CRAWLER #' + (saved.crawlerNumber || '?') +
@@ -129,7 +121,7 @@ var IntroScene = new Phaser.Class({
       makeBtn('RESUME',   subLine1 + '\n' + subLine2 + '\n[ENTER]',  W / 2 + btnW / 2 + 16, btnY, btnW, function () { scene._startGame(false); });
       scene.input.keyboard.once('keydown-ENTER', function () { scene._startGame(false); });
     } else {
-      makeBtn('NEW GAME', 'click or press [ENTER]', W / 2, btnY, btnW, function () { scene._startGame(true); });
+      makeBtn('NEW GAME', 'click or press [ENTER]', 44 + btnW / 2, btnY, btnW, function () { scene._startGame(true); });
       scene.input.keyboard.once('keydown-ENTER', function () { scene._startGame(true); });
     }
   },

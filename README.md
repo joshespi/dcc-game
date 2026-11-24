@@ -4,7 +4,7 @@
 > This is a non-commercial labor of love by fans of the book series. No affiliation with the author or publisher. If you haven't read the books, go read them — they're incredible.
 
 A browser-based dungeon crawler inspired by the *Dungeon Crawler Carl* book series.
-All assets are generated at runtime — no image files required.
+The game loads local pixel-art sprite sheets, four dungeon tilesets, and illustrated story scenes from `assets/`.
 
 Deployed at [https://dcc.joshespi.com](https://dcc.joshespi.com)
 
@@ -20,7 +20,7 @@ Open [http://localhost:8090](http://localhost:8090) in your browser.
 > (`python3 -m http.server 8090` also works if you have Python).
 
 The canvas scales to fit the window. To smoke-test the game headlessly (needs the server running):
-`npm run playtest` — it walks Floors 1–3, saves screenshots, and fails on console errors or an empty HUD.
+`npm run playtest` — it walks Floors 1–4, saves screenshots, and fails on console errors or an empty HUD.
 
 ## Controls
 
@@ -126,5 +126,5 @@ Max level 15. Press **K** to see current levels and XP progress.
 ## Tech
 
 - [Phaser 3](https://phaser.io/) via CDN — no install needed
-- All sprites drawn with HTML5 Canvas at startup
+- Phaser loads a local sprite atlas and floor tilesets at startup
 - No build step, no bundler

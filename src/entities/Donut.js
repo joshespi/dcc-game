@@ -28,6 +28,7 @@ var Donut = (function () {
     this._onSpell      = null; // callback(spellName)
     this._onHeal       = null; // callback(amount)
     this._tooFarSince  = 0;    // timestamp when she first exceeded rescue threshold
+    this._castUntil    = 0;
 
     // Missiles are a physics group owned by GameScene — reference set after construction
     this.missiles = null;
@@ -47,12 +48,14 @@ var Donut = (function () {
     if (now - this._spellTimer < SPELL_CD) return false;
     if (!this.status.spendMp(Math.max(1, Math.round(MISSILE_MP_COST * this.status.perk('spellMpMult', 1))))) return 'no_mp';
     this._spellTimer = now;
+    this._castUntil = now + 360;
 
     this._castMagicMissile(carlX, carlY, facing);
     if (this._onSpell) this._onSpell('magic_missile');
 
     // Glow burst
-    this.glow.setAlpha(1);
+    this.glow.setAlpha(GameSettings.get('reduceShake') ? 0.35 : 1);
+    this.glow.setTint(0x9caaff);
     this.scene.tweens.add({
       targets: this.glow, alpha: 0, duration: 500, ease: 'Quad.easeOut'
     });
@@ -75,6 +78,7 @@ var Donut = (function () {
     if (now - this._surgeTimer < SURGE_CD) return false;
     if (!this.status.spendMp(Math.max(1, Math.round(SURGE_MP_COST * this.status.perk('spellMpMult', 1))))) return 'no_mp';
     this._surgeTimer = now;
+    this._castUntil = now + 480;
 
     var healAmt = Math.floor(this.status.maxHp * 0.20);  // lore: heals ~20% max HP
     var healed = this.status.heal(healAmt);
@@ -83,7 +87,16 @@ var Donut = (function () {
 
     // Glow burst — pink/gold
     this.glow.setTint(0xffaaff);
-    this.glow.setAlpha(1);
+    var reduced = GameSettings.get('reduceShake');
+    this.glow.setAlpha(reduced ? 0.35 : 1);
+    if (!reduced) {
+      var pulse = this.scene.add.circle(this.sprite.x, this.sprite.y, 14)
+        .setStrokeStyle(2, 0xa2efbb).setDepth(11);
+      this.scene.tweens.add({
+        targets: pulse, scale: 2, alpha: 0, duration: 420,
+        onComplete: function () { pulse.destroy(); }
+      });
+    }
     this.scene.tweens.add({ targets: this.glow, alpha: 0, duration: 800, ease: 'Quad.easeOut' });
 
     _playNote(this.scene, 'surge');
@@ -152,6 +165,10 @@ var Donut = (function () {
     }
 
     // Keep glow centered
+    var frame = now % 2400 < 190 ? 4 : 0; // relaxed tail flick
+    if (this.sprite.body.velocity.lengthSq() > 16) frame = [1, 0, 2, 0][Math.floor(now / 145) % 4];
+    if (now < this._castUntil) frame = 3;
+    if (this.sprite.frame.name !== frame) this.sprite.setFrame(frame);
     this.glow.setPosition(this.sprite.x, this.sprite.y);
 
     // ── Passive healing purr — only when Carl hasn't taken damage recently ────

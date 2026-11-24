@@ -110,11 +110,21 @@ var EnemyFactory = (function () {
         : this.speed;
       this.sprite.setVelocity((dx / dist) * spd, (dy / dist) * spd);
 
+      // Lean back as the next melee swing comes ready, then follow through.
+      var untilSwing = this.attackCd - (now - this._attackTimer);
+      var lean = 0;
+      if (this.isMelee && d2 < this._attackR2 * 2) {
+        if (untilSwing > 0 && untilSwing < 180) lean = -9;
+        if (now - this._attackTimer < 110) lean = 7;
+      }
+      this.sprite.setAngle(dx < 0 ? -lean : lean);
+
       if (d2 < this._attackR2 && now - this._attackTimer > this.attackCd) {
         this._attackTimer = now;
         this._doAttack(carlX, carlY, missileGroup);
       }
     } else {
+      this.sprite.setAngle(0);
       if (this._noWander) {
         this.sprite.setVelocity(0, 0);
       } else {
@@ -370,7 +380,7 @@ var EnemyFactory = (function () {
 
   function _fireEnemyMissile(enemy, carlX, carlY, opts) {
     if (!enemy._missileGroup) return null;
-    var m = enemy._missileGroup.get(enemy.sprite.x, enemy.sprite.y, 'magic_missile');
+    var m = enemy._missileGroup.get(enemy.sprite.x, enemy.sprite.y, 'hostile_bolt');
     if (!m) return null;
     m.setActive(true).setVisible(true).setDepth(12);
     m.setTint(opts.tint);
@@ -383,6 +393,7 @@ var EnemyFactory = (function () {
     var dx = carlX - enemy.sprite.x, dy = carlY - enemy.sprite.y;
     var d  = Math.sqrt(dx * dx + dy * dy) || 1;
     var spd = enemy.missileSpeed;
+    m.setRotation(Math.atan2(dy, dx));
     m.setVelocity((dx / d) * spd, (dy / d) * spd);
     enemy.scene.time.delayedCall(opts.lifetimeMs, function () {
       if (m.active) m.setActive(false).setVisible(false).destroy();

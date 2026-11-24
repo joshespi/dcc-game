@@ -8,20 +8,15 @@ var CutsceneScene = new Phaser.Class({
     var W = this.cameras.main.width;
     var H = this.cameras.main.height;
     var scene = this;
-
     this.cameras.main.setBackgroundColor('#000000');
     this.cameras.main.fadeIn(700, 0, 0, 0);
 
-    // Mordecai silhouette — left third of screen, clearly visible as a looming presence
-    var npcImg = this.add.image(W * 0.18, H * 0.52, 'guildmaster')
-      .setScale(3.4).setAlpha(0).setDepth(1).setTint(0x6644cc);
-    this.tweens.add({ targets: npcImg, alpha: 0.72, duration: 1400, delay: 400 });
-
-    // Subtle purple vignette around the silhouette
-    var glow = this.add.graphics().setDepth(0).setAlpha(0);
-    glow.fillStyle(0x220044, 0.18);
-    glow.fillEllipse(W * 0.18, H * 0.52, 200, 280);
-    this.tweens.add({ targets: glow, alpha: 1, duration: 1600, delay: 400 });
+    var TEXT_X = 455; // dialogue column beside Mordecai in the guildhall art
+    this.add.image(0, 0, 'guildhall').setOrigin(0);
+    this.add.rectangle(TEXT_X, 222, 461, 3, 0xd0a367).setOrigin(0);
+    this.add.text(TEXT_X, 192, 'MORDECAI', {
+      fontFamily: 'monospace', fontStyle: 'bold', fontSize: '18px', color: '#ffcf87',
+    });
 
     var LINES = [
       // Narrative open
@@ -53,15 +48,15 @@ var CutsceneScene = new Phaser.Class({
           });
         }
 
-        var txt = scene.add.text(W * 0.36, H * 0.46, line.text, {
+        var txt = scene.add.text(TEXT_X, H * 0.48, line.text, {
           fontFamily: 'monospace',
           fontSize: '16px',
-          color: '#ccbbff',
+          color: '#e6ece3',
           align: 'left',
           lineSpacing: 9,
           stroke: '#000000',
           strokeThickness: 3,
-          wordWrap: { width: W * 0.58 },
+          wordWrap: { width: 460 },
         }).setOrigin(0, 0.5).setAlpha(0).setDepth(5);
 
         scene.tweens.add({ targets: txt, alpha: 1, duration: 450 });
@@ -74,7 +69,7 @@ var CutsceneScene = new Phaser.Class({
 
     // Skip hint
     var skipHint = this.add.text(W - 14, H - 12, 'SPACE / click to skip', {
-      fontFamily: 'monospace', fontSize: '10px', color: '#443355',
+      fontFamily: 'monospace', fontSize: '10px', color: '#d3d9cf',
     }).setOrigin(1, 1).setDepth(10).setAlpha(0);
     this.time.delayedCall(1200, function () {
       scene.tweens.add({ targets: skipHint, alpha: 0.7, duration: 800 });

@@ -5,15 +5,16 @@
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
-const OUT_DIR = '/tmp/dcc-playtest';
+const OUT_DIR = process.env.DCC_SHOTS || path.join(os.tmpdir(), 'dcc-playtest');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const URL = (process.env.DCC_URL || 'http://localhost:8090') + '/?debug=1';
 
 async function main() {
   const browser = await chromium.launch({ headless: true });
-  const ctx = await browser.newContext({ viewport: { width: 960, height: 720 } });
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 640 } });
   const page = await ctx.newPage();
 
   const errors = [];
@@ -26,8 +27,6 @@ async function main() {
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(stamp() + ' ERROR: ' + msg.text());
   });
-
-  await page.addInitScript(() => { try { localStorage.clear(); } catch (e) {} });
 
   async function shot(name) {
     const p = path.join(OUT_DIR, name + '.png');
@@ -50,6 +49,9 @@ async function main() {
       await wait(200);
     }
     throw new Error('dccDebug never appeared');
+  }
+  async function waitForIntroButtons() {
+    await page.waitForFunction(() => window.game?.scene.getScene('IntroScene')?._buttonsReady);
   }
 
   // Assertions feed the same error list, so any failure exits non-zero
@@ -79,12 +81,14 @@ async function main() {
   console.log(`→ navigating ${URL}`);
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('canvas', { timeout: 10000 });
-  await wait(8000);
+  await waitForIntroButtons();
+  await wait(550);
   await shot('01-intro');
 
-  console.log('→ click NEW GAME');
-  await page.mouse.click(480, 576);
+  console.log('→ start NEW GAME');
+  await tap('Enter');
   await wait(1500);
+  await shot('01b-guild-briefing');
   // NEW GAME plays the Mordecai cutscene before GameScene; skip it.
   console.log('→ skip cutscene (Space)');
   await tap('Space');
@@ -110,6 +114,24 @@ async function main() {
     await wait(500);
   }
   await shot('04-tutorial-end');
+
+  // Exercise both attack frames through keyboard input and confirm the foot collider stays put.
+  await page.evaluate(() => {
+    const actor = game.scene.getScene('GameScene').carl;
+    const seen = new Set();
+    function sample() {
+      if (actor.isAttackActive()) seen.add(actor.sprite.frame.name);
+    }
+    game.events.on('poststep', sample);
+    window.finishPoseCheck = () => {
+      game.events.off('poststep', sample);
+      return { seen: [...seen], spriteWidth: actor.sprite.width, width: actor.sprite.body.width, height: actor.sprite.body.height };
+    };
+  });
+  await tap('Space'); await wait(430); await tap('Space'); await wait(220);
+  const frames = await page.evaluate(() => window.finishPoseCheck());
+  check(frames.spriteWidth === 48 && frames.width === 20 && frames.height === 20 &&
+    frames.seen.includes(3) && frames.seen.includes(4), 'Punch and kick should use distinct 48px poses with the original foot collider');
 
   // Force tutorial done (in case auto-flow stalled)
   await dccCall('forceTutorialDone');
@@ -141,6 +163,29 @@ async function main() {
   check(!(await ui('u.scene.isActive("PauseScene")')), 'Esc should close the pause menu');
   check(await ui('u._gameScene.scene.isActive() && u.scene.isActive()'), 'GameScene and UIScene should be running after resume');
 
+  // Stage a normal combat encounter around a real loot box in this generated map.
+  await page.evaluate(() => {
+    const scene = game.scene.getScene('GameScene');
+    const box = scene.lootBoxes.find(box => box.active);
+    const cx = Math.floor(box.x / 32), cy = Math.floor(box.y / 32);
+    const cells = [];
+    for (let r = 1; r <= 5 && cells.length < 3; r++) {
+      for (let y = cy - r; y <= cy + r; y++) {
+        for (let x = cx - r; x <= cx + r; x++) {
+          if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r) continue;
+          if (scene.dungeonData.tiles[y]?.[x] === DungeonGenerator.FLOOR) cells.push([32*x+16, 32*y+16]);
+        }
+      }
+    }
+    window.dccDebug.teleport(...cells[0]);
+    scene.donut.sprite.body.reset(box.x, box.y + 10);
+    scene._spawnSingleEnemy('rat', ...cells[1], 1);
+    scene._spawnSingleEnemy('goblin', ...cells[2], 1);
+  });
+  await wait(400);
+  await tap('Space'); await wait(120);
+  await shot('06c-floor1-combat');
+
   // Teleport to first safe room, open pack (silver Sanctuary box)
   console.log('→ teleport to first safe room');
   await dccCall('teleportTo', 'firstSafeRoom');
@@ -161,6 +206,14 @@ async function main() {
   await dccCall('teleportTo', 'boss');
   await wait(1500);
   await shot('09-boss-room');
+  async function bossDoorBlocks() {
+    return page.evaluate(() => {
+      const scene = game.scene.getScene('GameScene');
+      const door = scene._bossRoom;
+      return scene.wallLayer.getTileAt(door.doorX, door.doorY).collides;
+    });
+  }
+  check(await bossDoorBlocks(), 'The sealed boss door should block movement');
 
   console.log('→ kill boss');
   await dccCall('killBoss');
@@ -168,6 +221,7 @@ async function main() {
   const sPost = await dccState();
   console.log('  stairsUnlocked:', sPost.stairsUnlocked, 'bossAlive:', sPost.bossAlive);
   await shot('10-boss-dead');
+  check(!(await bossDoorBlocks()), 'Defeating the boss should reopen its door');
 
   // Teleport to stairs + descend (close shop first if open from prior interaction)
   console.log('→ teleport to stairs + descend');
@@ -221,6 +275,31 @@ async function main() {
   const sF3b = await dccState();
   console.log('  stairsUnlocked:', sF3b && sF3b.stairsUnlocked);
   await shot('15-floor3-boss-dead');
+
+  await dccCall('teleportTo', 'stairs'); await wait(800);
+  await closeOverlays(); await tap('KeyE');
+  await page.waitForFunction(() => window.dccDebug?.state().floor === 4 &&
+    game.scene.getScene('GameScene').status.floor === 4);
+  await wait(1200);
+  await checkHud('floor 4');
+  await shot('16-floor4');
+  await page.setViewportSize({ width: 720, height: 480 });
+  await wait(300);
+  await shot('17-floor4-small');
+  await tap('KeyM'); await wait(250);
+  await shot('18-map-small');
+  await page.reload();
+  await waitForIntroButtons();
+  await tap('Enter'); await waitForDcc();
+  check((await dccState()).floor === 4, 'Resume should restore Floor 4');
+  await page.evaluate(() => {
+    const scene = game.scene.getScene('GameScene');
+    GameSettings.set('reduceShake', true);
+    scene.status.hp = 0;
+  });
+  await page.waitForFunction(() => game.scene.isActive('DeathScene'));
+  await wait(1800);
+  await shot('19-death-small');
 
   console.log('\n=== Errors ===');
   if (errors.length === 0) console.log('  (none)');

@@ -22,14 +22,15 @@ var ClassSelectScene = new Phaser.Class({
     this.W = this.cameras.main.width;
     this.H = this.cameras.main.height;
     this.cameras.main.setBackgroundColor('#0a0814');
+    this.add.image(0, 0, 'guildhall').setOrigin(0).setTint(0x546568).setAlpha(0.25);
     this.cameras.main.fadeIn(500, 0, 0, 0);
 
     this._title = this.add.text(this.W / 2, 26, '', {
-      fontFamily: 'monospace', fontSize: '20px', color: '#ffcc55',
+      fontFamily: 'monospace', fontSize: '20px', color: '#ffd592',
       stroke: '#000000', strokeThickness: 4, align: 'center',
     }).setOrigin(0.5, 0).setDepth(3);
     this._sub = this.add.text(this.W / 2, 54, '', {
-      fontFamily: 'monospace', fontSize: '11px', color: '#9a8aba', align: 'center',
+      fontFamily: 'monospace', fontSize: '11px', color: '#a8c0bf', align: 'center',
     }).setOrigin(0.5, 0).setDepth(3);
 
     this._buildPreviewPanel();
@@ -38,7 +39,7 @@ var ClassSelectScene = new Phaser.Class({
     this._rows = this.add.container(0, 0).setDepth(2);
 
     this._hint = this.add.text(this.W / 2, this.H - 16, '', {
-      fontFamily: 'monospace', fontSize: '10px', color: '#6a5a8a',
+      fontFamily: 'monospace', fontSize: '10px', color: '#94adae',
     }).setOrigin(0.5, 1).setDepth(3);
 
     // Ignore auto-repeat and the first moments, so a held SPACE/ENTER from the game can't auto-pick
@@ -98,7 +99,7 @@ var ClassSelectScene = new Phaser.Class({
     var scene = this;
     this._items.forEach(function (r, i) {
       var sel = i === scene._sel;
-      r.bg.setFillStyle(sel ? 0x2a2440 : 0x1a1426, sel ? 0.98 : 0.94);
+      r.bg.setFillStyle(sel ? 0x34484f : 0x192a32, sel ? 0.98 : 0.94);
       r.bg.setStrokeStyle(sel ? 2 : 1.5, sel ? 0xffdd57 : r.baseStroke);
     });
     this._refreshPreview();
@@ -109,18 +110,18 @@ var ClassSelectScene = new Phaser.Class({
     var scene = this;
     opts = opts || {};
     var rw = opts.width || 520, rx = opts.x || 300, rh = opts.height || 58;
-    var baseStroke = opts.recommended ? 0x77cc55 : 0x4a3a6a;
+    var baseStroke = opts.recommended ? 0x77cc55 : 0x547780;
     var idx = this._items.length;
-    var bg = this.add.rectangle(rx, y, rw, rh, 0x1a1426, 0.94)
+    var bg = this.add.rectangle(rx, y, rw, rh, 0x192a32, 0.94)
       .setOrigin(0.5).setStrokeStyle(1.5, baseStroke)
       .setDepth(2).setInteractive({ useHandCursor: true });
     var label = (opts.number ? opts.number + '.  ' : '') + title + (opts.recommended ? '   ★ RECOMMENDED' : '');
     var t = this.add.text(rx - rw / 2 + 16, y - rh / 2 + 7, label, {
       fontFamily: 'monospace', fontSize: '14px',
-      color: opts.recommended ? '#aaffaa' : '#ddccff',
+      color: opts.recommended ? '#aaffaa' : '#e0eae5',
     }).setOrigin(0, 0).setDepth(3);
     var s = this.add.text(rx - rw / 2 + 16, y - rh / 2 + 26, lines, {
-      fontFamily: 'monospace', fontSize: '10px', color: '#8a7aaa', lineSpacing: 3,
+      fontFamily: 'monospace', fontSize: '10px', color: '#a8c0bf', lineSpacing: 3,
     }).setOrigin(0, 0).setDepth(3);
     bg.on('pointerover', function () { scene._sel = idx; scene._highlight(); });
     bg.on('pointerdown', function () { scene._pick(idx); });
@@ -132,13 +133,13 @@ var ClassSelectScene = new Phaser.Class({
 
   _buildPreviewPanel: function () {
     var px = 590, py = 96, pw = 340, ph = 440;
-    this.add.rectangle(px, py, pw, ph, 0x120e1e, 0.96).setOrigin(0, 0)
-      .setStrokeStyle(1.5, 0x4a3a6a).setDepth(1);
+    this.add.rectangle(px, py, pw, ph, 0x111d25, 0.96).setOrigin(0, 0)
+      .setStrokeStyle(1.5, 0x547780).setDepth(1);
     this.add.text(px + pw / 2, py + 14, 'YOUR BUILD', {
-      fontFamily: 'monospace', fontSize: '13px', color: '#ffcc55',
+      fontFamily: 'monospace', fontSize: '13px', color: '#ffd592',
     }).setOrigin(0.5, 0).setDepth(3);
     this._pvBlurb = this.add.text(px + 16, py + 40, '', {
-      fontFamily: 'monospace', fontSize: '10px', color: '#9a8aba',
+      fontFamily: 'monospace', fontSize: '10px', color: '#a8c0bf',
       wordWrap: { width: pw - 32 }, lineSpacing: 3,
     }).setOrigin(0, 0).setDepth(3);
 
@@ -147,7 +148,7 @@ var ClassSelectScene = new Phaser.Class({
     for (var i = 0; i < statKeys.length; i++) {
       var y = py + 118 + i * 30;
       this.add.text(px + 24, y, statKeys[i].replace('max', '').toUpperCase(), {
-        fontFamily: 'monospace', fontSize: '13px', color: '#aabbdd' }).setOrigin(0, 0).setDepth(3);
+        fontFamily: 'monospace', fontSize: '13px', color: '#c0d4d3' }).setOrigin(0, 0).setDepth(3);
       var base = this.add.text(px + 120, y, '', {
         fontFamily: 'monospace', fontSize: '13px', color: '#887799' }).setOrigin(1, 0).setDepth(3);
       this.add.text(px + 150, y, '→', {
@@ -162,7 +163,7 @@ var ClassSelectScene = new Phaser.Class({
       fontFamily: 'monospace', fontSize: '12px', color: '#88ffcc', align: 'center',
     }).setOrigin(0.5, 0).setDepth(3);
     this.add.text(px + pw / 2, py + ph - 30, 'Stat points are spent in a safe room (press I).', {
-      fontFamily: 'monospace', fontSize: '9px', color: '#5a4a7a',
+      fontFamily: 'monospace', fontSize: '9px', color: '#94adae',
     }).setOrigin(0.5, 0).setDepth(3);
   },
 
@@ -253,7 +254,7 @@ var ClassSelectScene = new Phaser.Class({
       'RACE BONUS\n' + this._fmtDeltas(race.stats) + '\n\n' +
       'CLASS BONUS\n' + this._fmtDeltas(cls.stats) + '\n\n' +
       '+' + (cls.statPoints || 0) + ' STAT POINTS to spend in a safe room (press I).', {
-      fontFamily: 'monospace', fontSize: '13px', color: '#ddccff',
+      fontFamily: 'monospace', fontSize: '13px', color: '#e0eae5',
       align: 'center', lineSpacing: 4, wordWrap: { width: 480 },
     }).setOrigin(0.5, 0).setDepth(3);
     this._rows.add(summary);

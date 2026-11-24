@@ -4,6 +4,8 @@ function _fmtMMSS(totalSecs) {
   return m + ':' + (s < 10 ? '0' : '') + s;
 }
 
+var HUD_BAR_W = 150; // HP / MP / XP bar width beside the portrait
+
 // Crafting recipes — materials consumed, output added to inventory
 // Each ingredient: { name: string, count: number }
 var CRAFT_RECIPES = [
@@ -79,46 +81,48 @@ var UIScene = new Phaser.Class({
       .setStrokeStyle(8, 0xcc0000, 0.6).setFillStyle(0, 0).setDepth(189).setScrollFactor(0).setAlpha(0);
 
     // ── HUD panel backgrounds — subtle dark overlay so text reads over any tile ─
-    // Right panel height matches MM_Y(48) + MM_SIZE(96) + 26 for views label below minimap
-    this._hudBgLeft  = this.add.rectangle(4, 4, 208, 102, 0x000000, 0.52).setOrigin(0, 0).setDepth(198);
-    this._hudBgRight = this.add.rectangle(W - 218, 4, 214, 170, 0x000000, 0.52).setOrigin(0, 0).setDepth(198);
+    // Both backings grow only when status text needs the extra space.
+    this._hudBgLeft  = this.add.rectangle(4, 4, 208, 66, 0x101c24, 0.93).setOrigin(0, 0).setDepth(198).setStrokeStyle(1, 0x759095);
+    this._hudBgRight = this.add.rectangle(W - 242, 4, 238, 112, 0x101c24, 0.96).setOrigin(0, 0).setDepth(198).setStrokeStyle(1, 0x759095);
+
+    this.add.image(24, 29, 'carl_portrait').setDepth(202);
 
     // ── HP bar ───────────────────────────────────────────────────────────────
-    this._hpBg = this.add.rectangle(14, 14, 180, 14, 0x220000).setOrigin(0, 0).setDepth(200);
+    this._hpBg = this.add.rectangle(44, 14, HUD_BAR_W, 14, 0x220000).setOrigin(0, 0).setDepth(200);
     // Trailing bar: shows the chunk just lost, then drains away behind the fill
-    this._hpGhost = this.add.rectangle(14, 14, 180, 14, 0xffeecc, 0.55).setOrigin(0, 0).setDepth(200.5);
-    this._hpFill = this.add.rectangle(14, 14, 180, 14, 0xcc2222).setOrigin(0, 0).setDepth(201);
-    this._hpBorder = this.add.rectangle(14, 14, 180, 14, 0x880000)
+    this._hpGhost = this.add.rectangle(44, 14, HUD_BAR_W, 14, 0xffeecc, 0.55).setOrigin(0, 0).setDepth(200.5);
+    this._hpFill = this.add.rectangle(44, 14, HUD_BAR_W, 14, 0xb23e41).setOrigin(0, 0).setDepth(201);
+    this._hpBorder = this.add.rectangle(44, 14, HUD_BAR_W, 14, 0x880000)
       .setOrigin(0, 0).setDepth(202).setFillStyle(0, 0).setStrokeStyle(1, 0xaa3333);
-    this._hpLabel = this.add.text(17, 15, 'HP', {
-      fontFamily: 'monospace', fontSize: '11px', color: '#ffaaaa'
+    this._hpLabel = this.add.text(47, 15, 'HP', {
+      fontFamily: 'monospace', fontSize: '11px', color: '#fff3dd'
     }).setDepth(203).setOrigin(0, 0);
     this._hpText = this.add.text(194, 15, '', {
-      fontFamily: 'monospace', fontSize: '11px', color: '#ff8888'
+      fontFamily: 'monospace', fontSize: '11px', color: '#fff3dd'
     }).setDepth(203).setOrigin(1, 0);
 
     // ── MP bar ────────────────────────────────────────────────────────────────
-    this._mpBg   = this.add.rectangle(14, 30, 180, 8, 0x001122).setOrigin(0, 0).setDepth(200);
+    this._mpBg   = this.add.rectangle(44, 30, HUD_BAR_W, 11, 0x001122).setOrigin(0, 0).setDepth(200);
     // Fills start full-width and are scaled with setDisplaySize; a 0-width rectangle can't be scaled
-    this._mpFill = this.add.rectangle(14, 30, 180, 8, 0x2255cc).setOrigin(0, 0).setDepth(201);
-    this._mpBorder = this.add.rectangle(14, 30, 180, 8, 0x113366)
+    this._mpFill = this.add.rectangle(44, 30, HUD_BAR_W, 11, 0x327ba9).setOrigin(0, 0).setDepth(201);
+    this._mpBorder = this.add.rectangle(44, 30, HUD_BAR_W, 11, 0x113366)
       .setOrigin(0, 0).setDepth(202).setFillStyle(0, 0).setStrokeStyle(1, 0x3366aa);
-    this._mpLabel = this.add.text(17, 31, 'MP', {
+    this._mpLabel = this.add.text(47, 30, 'MP', {
       fontFamily: 'monospace', fontSize: '11px', color: '#aaccff'
     }).setDepth(203).setOrigin(0, 0);
     this._mpText = this.add.text(194, 31, '', {
-      fontFamily: 'monospace', fontSize: '11px', color: '#88aaff'
+      fontFamily: 'monospace', fontSize: '11px', color: '#dceef7'
     }).setDepth(203).setOrigin(1, 0);
 
     // ── XP bar ───────────────────────────────────────────────────────────────
-    this._xpBg   = this.add.rectangle(14, 42, 180, 8, 0x111100).setOrigin(0, 0).setDepth(200);
-    this._xpFill = this.add.rectangle(14, 42, 180, 8, 0xccaa00).setOrigin(0, 0).setDepth(201);
-    this._xpBorder = this.add.rectangle(14, 42, 180, 8, 0x665500)
+    this._xpBg   = this.add.rectangle(44, 45, HUD_BAR_W, 4, 0x111100).setOrigin(0, 0).setDepth(200);
+    this._xpFill = this.add.rectangle(44, 45, HUD_BAR_W, 4, 0xc19952).setOrigin(0, 0).setDepth(201);
+    this._xpBorder = this.add.rectangle(44, 45, HUD_BAR_W, 4, 0x665500)
       .setOrigin(0, 0).setDepth(202).setFillStyle(0, 0).setStrokeStyle(1, 0x887730);
 
     // ── Level / Floor ─────────────────────────────────────────────────────────
     this._levelText = this.add.text(14, 54, '', {
-      fontFamily: 'monospace', fontSize: '12px', color: '#ffdd57'
+      fontFamily: 'monospace', fontSize: '12px', color: '#ffd592'
     }).setDepth(203).setOrigin(0, 0);
 
     this._xpText = this.add.text(194, 55, '', {
@@ -145,7 +149,7 @@ var UIScene = new Phaser.Class({
     }).setDepth(203).setOrigin(1, 0);
 
     this._killText = this.add.text(MM_RIGHT_EDGE, 28, '', {
-      fontFamily: 'monospace', fontSize: '11px', color: '#997799', align: 'right'
+      fontFamily: 'monospace', fontSize: '11px', color: '#c4b6b4', align: 'right'
     }).setDepth(203).setOrigin(1, 0);
 
     this._stairsText = this.add.text(MM_RIGHT_EDGE, 42, '', {
@@ -153,7 +157,7 @@ var UIScene = new Phaser.Class({
     }).setDepth(203).setOrigin(1, 0);
 
     this._savedText = this.add.text(MM_RIGHT_EDGE, 56, '', {
-      fontFamily: 'monospace', fontSize: '9px', color: '#446644', align: 'right'
+      fontFamily: 'monospace', fontSize: '9px', color: '#a1bf9f', align: 'right'
     }).setDepth(203).setOrigin(1, 0).setAlpha(0);
 
     // Safe room closure countdown — appears when closure is within 5 min
@@ -165,15 +169,15 @@ var UIScene = new Phaser.Class({
     var MM_SIZE   = 96;   // pixel size of the minimap square
     var MM_RADIUS = 12;   // tile radius around player shown in HUD minimap
     var MM_X = W - MM_SIZE - 10;
-    var MM_Y = 48;
+    var MM_Y = 12;
     this._mmX = MM_X; this._mmY = MM_Y; this._mmSize = MM_SIZE;
     this._mmRadius = MM_RADIUS;
 
     // Dark backing — stored for HUD lock/unlock visibility
     this._mmBg1 = this.add.rectangle(MM_X, MM_Y, MM_SIZE, MM_SIZE, 0x000000, 0.7)
       .setOrigin(0, 0).setDepth(205);
-    this._mmBg2 = this.add.rectangle(MM_X, MM_Y, MM_SIZE, MM_SIZE, 0x334466)
-      .setOrigin(0, 0).setDepth(206).setFillStyle(0, 0).setStrokeStyle(1, 0x334466);
+    this._mmBg2 = this.add.rectangle(MM_X, MM_Y, MM_SIZE, MM_SIZE, 0x547780)
+      .setOrigin(0, 0).setDepth(206).setFillStyle(0, 0).setStrokeStyle(1, 0x547780);
 
     // Canvas texture — redrawn each time player moves a tile
     this._mmCanvas = document.createElement('canvas');
@@ -204,7 +208,7 @@ var UIScene = new Phaser.Class({
     this._fmTex    = this.textures.addCanvas('fullmap_bg', this._fmCanvas);
     this._fmBg     = this.add.rectangle(FMX, FMY, FMW, FMH, 0x000000, 0.88).setOrigin(0, 0).setDepth(300).setVisible(false);
     this._fmImage  = this.add.image(FMX, FMY, 'fullmap_bg').setOrigin(0, 0).setDepth(301).setVisible(false);
-    this._fmBorder = this.add.rectangle(FMX, FMY, FMW, FMH, 0x334466).setOrigin(0, 0).setDepth(302).setFillStyle(0, 0).setStrokeStyle(1, 0x334466).setVisible(false);
+    this._fmBorder = this.add.rectangle(FMX, FMY, FMW, FMH, 0x547780).setOrigin(0, 0).setDepth(302).setFillStyle(0, 0).setStrokeStyle(1, 0x547780).setVisible(false);
     this._fmLabel  = this.add.text(FMX + FMW / 2, FMY + 6, '[M] CLOSE MAP', {
       fontFamily: 'monospace', fontSize: '9px', color: '#556677'
     }).setDepth(303).setOrigin(0.5, 0).setVisible(false);
@@ -215,7 +219,7 @@ var UIScene = new Phaser.Class({
     this._fmDirty  = true;
 
     // ── Social metrics — below minimap ───────────────────────────────────────
-    this._viewsText = this.add.text(W - 10, MM_Y + MM_SIZE + 6, '', {
+    this._viewsText = this.add.text(MM_RIGHT_EDGE, 74, '', {
       fontFamily: 'monospace', fontSize: '9px', color: '#b4b4c6', align: 'right'
     }).setDepth(203).setOrigin(1, 0).setAlpha(0);
 
@@ -229,10 +233,10 @@ var UIScene = new Phaser.Class({
     this._atkBorder = this.add.rectangle(ABX1, ABY, ABW, ABH, 0)
       .setOrigin(0, 0).setDepth(202).setFillStyle(0, 0).setStrokeStyle(1.5, 0x773322);
     this._atkLabel  = this.add.text(ABX1 + ABW / 2 + 2, ABY + ABH / 2 - 5, 'ATTACK', {
-      fontFamily: 'monospace', fontSize: '12px', color: '#dd5533',
+      fontFamily: 'monospace', fontSize: '12px', color: '#f5b49a',
     }).setOrigin(0.5).setDepth(203);
     this._atkKey    = this.add.text(ABX1 + ABW - 5, ABY + ABH - 5, 'SPACE', {
-      fontFamily: 'monospace', fontSize: '8px', color: '#664433',
+      fontFamily: 'monospace', fontSize: '8px', color: '#bdaba0',
     }).setOrigin(1, 1).setDepth(203);
 
     // E / POTION
@@ -241,39 +245,39 @@ var UIScene = new Phaser.Class({
     this._potBorder = this.add.rectangle(ABX2, ABY, ABW, ABH, 0)
       .setOrigin(0, 0).setDepth(202).setFillStyle(0, 0).setStrokeStyle(1.5, 0x225533);
     this._potLabel  = this.add.text(ABX2 + ABW / 2 + 2, ABY + ABH / 2 - 5, 'POTION', {
-      fontFamily: 'monospace', fontSize: '12px', color: '#44bb66',
+      fontFamily: 'monospace', fontSize: '12px', color: '#b5ddbf',
     }).setOrigin(0.5).setDepth(203);
     this._potCount  = this.add.text(ABX2 + ABW - 5, ABY + 5, '', {
       fontFamily: 'monospace', fontSize: '9px', color: '#ffdd55',
     }).setOrigin(1, 0).setDepth(203);
     this._potKey    = this.add.text(ABX2 + ABW - 5, ABY + ABH - 5, 'E', {
-      fontFamily: 'monospace', fontSize: '8px', color: '#335544',
+      fontFamily: 'monospace', fontSize: '8px', color: '#afc8bc',
     }).setOrigin(1, 1).setDepth(203);
 
     // Q / MISSILE (Donut spell — cooldown fill animates from bottom up)
     this._spellBg    = this.add.rectangle(ABX3, ABY, ABW, ABH, 0x0d0618, 0.93).setOrigin(0, 0).setDepth(200);
-    this._spellFill  = this.add.rectangle(ABX3, ABY, ABW, ABH, 0x4422aa).setOrigin(0, 0).setDepth(201);
+    this._spellFill  = this.add.rectangle(ABX3, ABY, ABW, ABH, 0x37314e).setOrigin(0, 0).setDepth(201);
     this._spellAccent= this.add.rectangle(ABX3, ABY + 4, 3, ABH - 8, 0x8855dd).setOrigin(0, 0).setDepth(201);
     this._spellBorder= this.add.rectangle(ABX3, ABY, ABW, ABH, 0)
       .setOrigin(0, 0).setDepth(202).setFillStyle(0, 0).setStrokeStyle(1.5, 0x553377);
     this._spellLabel = this.add.text(ABX3 + ABW / 2 + 2, ABY + ABH / 2 - 5, 'MISSILE', {
-      fontFamily: 'monospace', fontSize: '12px', color: '#9966cc',
+      fontFamily: 'monospace', fontSize: '12px', color: '#d0bce9',
     }).setOrigin(0.5).setDepth(203);
     this._spellKey   = this.add.text(ABX3 + ABW - 5, ABY + ABH - 5, 'Q', {
-      fontFamily: 'monospace', fontSize: '8px', color: '#553366',
+      fontFamily: 'monospace', fontSize: '8px', color: '#c2b6ce',
     }).setOrigin(1, 1).setDepth(203);
 
     // R / SURGE (Donut heal — cooldown fill animates from bottom up)
     this._surgeBg    = this.add.rectangle(ABX4, ABY, ABW, ABH, 0x041309, 0.93).setOrigin(0, 0).setDepth(200);
-    this._surgeFill  = this.add.rectangle(ABX4, ABY, ABW, ABH, 0x228844).setOrigin(0, 0).setDepth(201);
+    this._surgeFill  = this.add.rectangle(ABX4, ABY, ABW, ABH, 0x26443a).setOrigin(0, 0).setDepth(201);
     this._surgeAccent= this.add.rectangle(ABX4, ABY + 4, 3, ABH - 8, 0x44cc77).setOrigin(0, 0).setDepth(201);
     this._surgeBorder= this.add.rectangle(ABX4, ABY, ABW, ABH, 0)
       .setOrigin(0, 0).setDepth(202).setFillStyle(0, 0).setStrokeStyle(1.5, 0x224433);
     this._surgeLabel = this.add.text(ABX4 + ABW / 2 + 2, ABY + ABH / 2 - 5, 'SURGE', {
-      fontFamily: 'monospace', fontSize: '12px', color: '#44aa66',
+      fontFamily: 'monospace', fontSize: '12px', color: '#b5ddbf',
     }).setOrigin(0.5).setDepth(203);
     this._surgeKey   = this.add.text(ABX4 + ABW - 5, ABY + ABH - 5, 'R', {
-      fontFamily: 'monospace', fontSize: '8px', color: '#224433',
+      fontFamily: 'monospace', fontSize: '8px', color: '#afc8bc',
     }).setOrigin(1, 1).setDepth(203);
 
     this._spellWasReady = null;
@@ -291,7 +295,7 @@ var UIScene = new Phaser.Class({
     this._sysBg = this.add.rectangle(0, H - 48, W, 24, 0x14110a, 0.78)
       .setOrigin(0, 0).setDepth(199);
     this._sysText = this.add.text(MSG_CX, H - 36, '', {
-      fontFamily: 'monospace', fontSize: '12px', color: '#ffcc55',
+      fontFamily: 'monospace', fontSize: '12px', color: '#ffd592',
       align: 'center', wordWrap: { width: MSG_W }
     }).setDepth(204).setOrigin(0.5);
     // Bottom strip: CHARACTER chat + game feedback — cyan
@@ -333,7 +337,7 @@ var UIScene = new Phaser.Class({
 
     // ── TV panel (shown on first visit, dismissed by any key) ─────────────────
     this._tvPanel = this.add.container(0, -Math.round(H * 0.28)).setDepth(350).setVisible(false);
-    var tvBg     = this.add.rectangle(W / 2, H / 2, 560, 220, 0x080614, 0.97).setOrigin(0.5);
+    var tvBg     = this.add.rectangle(W / 2, H / 2, 560, 220, 0x111d25, 0.97).setOrigin(0.5);
     var tvBorder = this.add.rectangle(W / 2, H / 2, 560, 220, 0x997733)
       .setOrigin(0.5).setFillStyle(0, 0).setStrokeStyle(2, 0xffdd77);
     this._tvRoomName = this.add.text(W / 2, H / 2 - 72, '', {
@@ -406,7 +410,7 @@ var UIScene = new Phaser.Class({
               gs.messages.push(MessageSystem.potion(result.healed));
             }
             if (gs && result.mpRestored > 0) {
-              gs._floatText(gs.carl.x(), gs.carl.y() - 20, '+' + result.mpRestored + ' MP', '#88aaff');
+              gs._floatText(gs.carl.x(), gs.carl.y() - 20, '+' + result.mpRestored + ' MP', '#dceef7');
               gs.messages.push('"Oh, that\'s for me? How thoughtful." — DONUT');
             }
           }
@@ -567,20 +571,20 @@ var UIScene = new Phaser.Class({
   // HP changed: punch the number, and on damage leave a ghost chunk that drains away
   _pulseHp: function (prevHp, prevMax) {
     var hud = this._hud, scene = this;
-    var now = Math.max(0, 180 * hud.hp / hud.maxHp);
+    var now = Math.max(0, HUD_BAR_W * hud.hp / hud.maxHp);
     this.tweens.killTweensOf(this._hpGhost);
     if (prevHp === undefined || hud.hp >= prevHp) {
       this._hpGhost.setDisplaySize(now, 14);
       if (prevHp === undefined || hud.hp === prevHp) return; // first draw / max-HP-only change
     } else {
-      this._hpGhost.setDisplaySize(Math.max(this._hpGhost.displayWidth, 180 * prevHp / prevMax), 14);
+      this._hpGhost.setDisplaySize(Math.max(this._hpGhost.displayWidth, HUD_BAR_W * prevHp / prevMax), 14);
       this.tweens.add({ targets: this._hpGhost, displayWidth: now, delay: 350, duration: 450, ease: 'Quad.easeIn' });
     }
     this.tweens.killTweensOf(this._hpText);
-    this._hpText.setScale(1.3).setColor(hud.hp < prevHp ? '#ffffff' : '#aaffaa');
+    this._hpText.setScale(GameSettings.get('reduceShake') ? 1 : 1.3).setColor(hud.hp < prevHp ? '#ffffff' : '#aaffaa');
     this.tweens.add({
       targets: this._hpText, scaleX: 1, scaleY: 1, duration: 220, ease: 'Quad.easeOut',
-      onComplete: function () { scene._hpText.setColor('#ff8888'); },
+      onComplete: function () { scene._hpText.setColor('#fff3dd'); },
     });
   },
 
@@ -626,18 +630,18 @@ var UIScene = new Phaser.Class({
     if (title.length > 50) title = title.substring(0, 47) + '...';
 
     // Sit near the top so the badge clears the centered inventory/skills panels
-    // and the intro dialogue box; depth above both panels (inv 300, skills 310).
-    var cy = Math.round(H * 0.13);
-    var bg = this.add.rectangle(W / 2, cy, 340, 54, 0x111108, 0.92)
-      .setStrokeStyle(2, 0xffdd44, 0.95).setDepth(320).setAlpha(0);
+    // and the intro dialogue box; panels can open mid-animation and draw above the badge.
+    var cy = Math.round(H * 0.08);
+    var bg = this.add.rectangle(W / 2, cy, 340, 54, 0x1b2023, 0.98)
+      .setStrokeStyle(2, 0xffdd44, 0.95).setDepth(290).setAlpha(0);
     var header = this.add.text(W / 2, cy - 14, 'ACHIEVEMENT UNLOCKED', {
       fontFamily: 'monospace', fontSize: '10px', color: '#ffaa22',
-    }).setOrigin(0.5).setDepth(321).setAlpha(0);
+    }).setOrigin(0.5).setDepth(291).setAlpha(0);
     var titleText = this.add.text(W / 2, cy + 8, title, {
       fontFamily: 'monospace', fontSize: '14px', color: '#ffdd44',
       stroke: '#000000', strokeThickness: 2, align: 'center',
       wordWrap: { width: 320 }
-    }).setOrigin(0.5).setDepth(321).setAlpha(0);
+    }).setOrigin(0.5).setDepth(291).setAlpha(0);
 
     var all = [bg, header, titleText];
     this.tweens.add({
@@ -694,25 +698,25 @@ var UIScene = new Phaser.Class({
     this._invPanel = this.add.container(0, 0).setDepth(DEPTH).setVisible(false);
 
     // Background + border
-    var bg     = this.add.rectangle(px, py, pw, ph, 0x060414, 0.97).setOrigin(0, 0);
+    var bg     = this.add.rectangle(px, py, pw, ph, 0x111d25, 0.97).setOrigin(0, 0);
     var border = this.add.rectangle(px, py, pw, ph, 0x6644cc)
-      .setOrigin(0, 0).setFillStyle(0, 0).setStrokeStyle(2, 0x9966ff);
+      .setOrigin(0, 0).setFillStyle(0, 0).setStrokeStyle(2, 0xbd965c);
     var title  = this.add.text(px + pw / 2, py + 10, '[ CRAWLER INVENTORY ]', {
-      fontFamily: 'monospace', fontSize: '14px', color: '#ffdd57'
+      fontFamily: 'monospace', fontSize: '14px', color: '#ffd592'
     }).setOrigin(0.5, 0);
 
     // Vertical divider between stats and list
-    var divider = this.add.rectangle(LIST_X, py + HDR_H, 1, ph - HDR_H - FOOT_H, 0x332244).setOrigin(0, 0);
+    var divider = this.add.rectangle(LIST_X, py + HDR_H, 1, ph - HDR_H - FOOT_H, 0x46616a).setOrigin(0, 0);
 
     var foot = this.add.text(px + pw / 2, py + ph - 6, '[I] close   [↑↓] scroll   click/[C] craft   click to equip/use', {
-      fontFamily: 'monospace', fontSize: '9px', color: '#443355'
+      fontFamily: 'monospace', fontSize: '9px', color: '#9cb4b5'
     }).setOrigin(0.5, 1);
 
     this._invPanel.add([bg, border, title, divider, foot]);
 
     // Stats text (left column) — rebuilt each refresh
     this._invStatsText = this.add.text(px + 10, py + HDR_H + 6, '', {
-      fontFamily: 'monospace', fontSize: '11px', color: '#ccbbff', lineSpacing: 2,
+      fontFamily: 'monospace', fontSize: '11px', color: '#dfebe6', lineSpacing: 2,
     }).setOrigin(0, 0);
     this._invPanel.add(this._invStatsText);
 
@@ -726,7 +730,7 @@ var UIScene = new Phaser.Class({
       (function (tabName, idx) {
         var tx = LIST_X + idx * tabW;
         var ty = py + HDR_H;
-        var tbg = scene.add.rectangle(tx, ty, tabW - 2, TAB_H, 0x110022, 0.9).setOrigin(0, 0);
+        var tbg = scene.add.rectangle(tx, ty, tabW - 2, TAB_H, 0x192a32, 0.9).setOrigin(0, 0);
         var ttxt = scene.add.text(tx + tabW / 2, ty + TAB_H / 2, tabName, {
           fontFamily: 'monospace', fontSize: '10px', color: '#776699'
         }).setOrigin(0.5);
@@ -736,8 +740,8 @@ var UIScene = new Phaser.Class({
           scene._invSelIdx = -1;
           scene._invDirty = true;
         });
-        tbg.on('pointerover',  function () { if (scene._invTab !== tabName) tbg.setFillStyle(0x221133, 0.9); });
-        tbg.on('pointerout',   function () { if (scene._invTab !== tabName) tbg.setFillStyle(0x110022, 0.9); });
+        tbg.on('pointerover',  function () { if (scene._invTab !== tabName) tbg.setFillStyle(0x253a43, 0.9); });
+        tbg.on('pointerout',   function () { if (scene._invTab !== tabName) tbg.setFillStyle(0x192a32, 0.9); });
         scene._invTabBgs.push(tbg);
         scene._invTabTexts.push(ttxt);
         scene._invPanel.add([tbg, ttxt]);
@@ -772,7 +776,7 @@ var UIScene = new Phaser.Class({
           .setOrigin(0, 0);
 
         var rtxt = scene.add.text(LIST_X + 10, ry + ROW_H / 2, '', {
-          fontFamily: 'monospace', fontSize: '11px', color: '#ddccff'
+          fontFamily: 'monospace', fontSize: '11px', color: '#e0eae5'
         }).setOrigin(0, 0.5);
 
         var rstat = scene.add.text(LIST_X + LIST_W - 10, ry + ROW_H / 2, '', {
@@ -786,7 +790,7 @@ var UIScene = new Phaser.Class({
           var rows = scene._invRows;
           var absIdx = rowIdx + scene._invScroll;
           if (absIdx < rows.length && !rows[absIdx].dim) {
-            rbg.setFillStyle(0x221133, 0.8).setAlpha(1);
+            rbg.setFillStyle(0x253a43, 0.8).setAlpha(1);
           }
         });
         zone.on('pointerout', function () {
@@ -839,13 +843,13 @@ var UIScene = new Phaser.Class({
     if (absIdx >= rows.length) { rbg.setAlpha(0); return; }
     var row = rows[absIdx];
     if (absIdx === this._invSelIdx) {
-      rbg.setFillStyle(0x332255, 1).setAlpha(1);
+      rbg.setFillStyle(0x34484f, 1).setAlpha(1);
     } else if (row.isSectionHeader) {
-      rbg.setFillStyle(0x110a22, 1).setAlpha(1);
+      rbg.setFillStyle(0x142129, 1).setAlpha(1);
     } else if (row.dim) {
       rbg.setFillStyle(0x000000, 0).setAlpha(0);
     } else {
-      rbg.setFillStyle(0x0d0822, 0.6).setAlpha(1);
+      rbg.setFillStyle(0x142129, 0.6).setAlpha(1);
     }
   },
 
@@ -866,13 +870,13 @@ var UIScene = new Phaser.Class({
     this._shopPanel = this.add.container(0, 0).setDepth(90);
     // Static elements built once
     this._shopPanel.add([
-      this.add.rectangle(px, py, PW, PH, 0x08060e, 0.95).setOrigin(0, 0),
-      this.add.rectangle(px, py, PW, PH, 0x334466).setOrigin(0, 0).setFillStyle(0, 0).setStrokeStyle(1, 0x4466aa),
+      this.add.rectangle(px, py, PW, PH, 0x111d25, 0.95).setOrigin(0, 0),
+      this.add.rectangle(px, py, PW, PH, 0x547780).setOrigin(0, 0).setFillStyle(0, 0).setStrokeStyle(1, 0x61878b),
       this.add.text(px + PW / 2, py + 10, 'TALLY\'S SHOP', { fontFamily: 'monospace', fontSize: '13px', color: '#aaddff' }).setOrigin(0.5, 0),
       this.add.text(px + PW / 2, py + PH - 14, 'UP/DOWN select   E buy   ESC close', { fontFamily: 'monospace', fontSize: '8px', color: '#445566' }).setOrigin(0.5, 1),
     ]);
     // Gold text stored for updates
-    this._shopGoldTxt = this.add.text(px + PW - 10, py + 10, shopData.gold + 'g', { fontFamily: 'monospace', fontSize: '11px', color: '#ffdd57' }).setOrigin(1, 0);
+    this._shopGoldTxt = this.add.text(px + PW - 10, py + 10, shopData.gold + 'g', { fontFamily: 'monospace', fontSize: '11px', color: '#ffd592' }).setOrigin(1, 0);
     this._shopPanel.add(this._shopGoldTxt);
     // Row container rebuilt on cursor/gold changes
     this._shopRowsContainer = this.add.container(0, 0);
@@ -900,8 +904,8 @@ var UIScene = new Phaser.Class({
     this._skillsPanel = this.add.container(0, 0).setDepth(310);
 
     this._skillsPanel.add([
-      this.add.rectangle(px, py, PW, PH, 0x050813, 0.97).setOrigin(0, 0),
-      this.add.rectangle(px, py, PW, PH, 0x2244aa).setOrigin(0, 0).setFillStyle(0, 0).setStrokeStyle(1, 0x4466cc),
+      this.add.rectangle(px, py, PW, PH, 0x111d25, 0.97).setOrigin(0, 0),
+      this.add.rectangle(px, py, PW, PH, 0x2244aa).setOrigin(0, 0).setFillStyle(0, 0).setStrokeStyle(1, 0x61878b),
       this.add.text(px + PW / 2, py + 10, '[ SKILLS ]', {
         fontFamily: 'monospace', fontSize: '13px', color: '#aaddff'
       }).setOrigin(0.5, 0),
@@ -927,7 +931,7 @@ var UIScene = new Phaser.Class({
       var ry = rowY0 + i * ROW_H;
 
       this._skillsPanel.add(this.add.text(rowX, ry, CrawlerStatus.SKILL_LABELS[sd.key], {
-        fontFamily: 'monospace', fontSize: '10px', color: '#aabbdd'
+        fontFamily: 'monospace', fontSize: '10px', color: '#c0d4d3'
       }).setOrigin(0, 0));
       this._skillsPanel.add(this.add.text(px + PW - 12, ry, 'LVL ' + lvl + ' / 15', {
         fontFamily: 'monospace', fontSize: '10px', color: '#ffdd88'
@@ -986,7 +990,7 @@ var UIScene = new Phaser.Class({
 
       var nameColor = isSellJunk ? '#cc8833' : (canAfford ? '#ccddee' : '#665566');
       var priceLabel = isSellJunk ? 'SELL' : (item.cost + 'g');
-      var priceColor = isSellJunk ? '#cc8833' : (canAfford ? '#ffdd57' : '#886644');
+      var priceColor = isSellJunk ? '#cc8833' : (canAfford ? '#ffd592' : '#886644');
 
       this._shopRowsContainer.add([
         this.add.text(px + 10, ry + ROW_H / 2, isSelected ? '▶' : ' ',
@@ -1184,7 +1188,7 @@ var UIScene = new Phaser.Class({
       });
       if (tab === 'ALL') addHeader('── CONSUMABLES ──');
       if (consumables.length === 0) {
-        rows.push({ label: '  (no consumables)', color: '#443355', statStr: '', isSectionHeader: false });
+        rows.push({ label: '  (no consumables)', color: '#9cb4b5', statStr: '', isSectionHeader: false });
       } else {
         // Group by type+name with count
         var consumeMap = {};
@@ -1198,7 +1202,7 @@ var UIScene = new Phaser.Class({
           var item  = entry.item;
           var isMp  = item.type === 'mana_potion';
           var isScroll = item.type === 'consumable';
-          var color = isMp ? '#88aaff' : isScroll ? '#ffcc88' : '#ff9988';
+          var color = isMp ? '#dceef7' : isScroll ? '#ffcc88' : '#ff9988';
           var icon  = isMp ? '🔵' : isScroll ? '📜' : '⚗';
           var hint  = isMp ? '[1-0] use' : isScroll ? item.desc || '[1-0] use' : '[E] use';
           rows.push({
@@ -1213,7 +1217,7 @@ var UIScene = new Phaser.Class({
                 var mpAmt = usedItem.mpAmount != null ? usedItem.mpAmount : 30;
                 status.regenMp(mpAmt);
                 if (gs) {
-                  gs._floatText(gs.carl.x(), gs.carl.y() - 20, '+' + mpAmt + ' MP', '#88aaff');
+                  gs._floatText(gs.carl.x(), gs.carl.y() - 20, '+' + mpAmt + ' MP', '#dceef7');
                   gs.messages.push('"Oh, that\'s for me? How thoughtful." — DONUT');
                 }
               } else {
@@ -1244,7 +1248,7 @@ var UIScene = new Phaser.Class({
       // Materials
       if (tab === 'ALL') addHeader('── CRAFTING MATERIALS ──');
       if (craftKeys.length === 0) {
-        rows.push({ label: '  (no materials)', color: '#443355', statStr: '', isSectionHeader: false });
+        rows.push({ label: '  (no materials)', color: '#9cb4b5', statStr: '', isSectionHeader: false });
       } else {
         craftKeys.forEach(function (name) {
           var entry = craftMap[name];
@@ -1300,7 +1304,7 @@ var UIScene = new Phaser.Class({
     var TABS = ['ALL', 'GEAR', 'CONSUMABLES', 'CRAFTING'];
     for (var ti = 0; ti < TABS.length; ti++) {
       var active = TABS[ti] === this._invTab;
-      this._invTabBgs[ti].setFillStyle(active ? 0x331155 : 0x110022, 0.9);
+      this._invTabBgs[ti].setFillStyle(active ? 0x38515a : 0x192a32, 0.9);
       this._invTabTexts[ti].setColor(active ? '#ddaaff' : '#776699');
     }
 
@@ -1366,8 +1370,8 @@ var UIScene = new Phaser.Class({
       var prevHp = this._hud.hp, prevMax = this._hud.maxHp;
       this._hud.hp = status.hp; this._hud.maxHp = status.maxHp;
       var hpPct = status.hpPercent();
-      this._hpFill.setDisplaySize(Math.max(0, 180 * hpPct), 14);
-      var hpColor = hpPct > 0.5 ? 0xcc2222 : hpPct > 0.25 ? 0xff8800 : 0xff4444;
+      this._hpFill.setDisplaySize(Math.max(0, HUD_BAR_W * hpPct), 14);
+      var hpColor = hpPct > 0.5 ? 0xb23e41 : hpPct > 0.25 ? 0xff8800 : 0xff4444;
       this._hpFill.setFillStyle(hpColor);
       this._hpText.setText(status.hp + '/' + status.maxHp);
       this._pulseHp(prevHp, prevMax);
@@ -1375,7 +1379,7 @@ var UIScene = new Phaser.Class({
 
     // ── Low-HP warning: edge pulse + heartbeat ────────────────────────────────
     var lowHp = status.hp > 0 && status.hpPercent() < 0.25 && this._hudUnlocked;
-    if (lowHp) {
+    if (lowHp && !GameSettings.get('reduceShake')) {
       if (!this._lowHpTween) {
         this._lowHpFrame.setAlpha(0.15);
         this._lowHpTween = this.tweens.add({
@@ -1391,13 +1395,13 @@ var UIScene = new Phaser.Class({
 
     if (status.mp !== this._hud.mp || status.maxMp !== this._hud.maxMp) {
       this._hud.mp = status.mp; this._hud.maxMp = status.maxMp;
-      this._mpFill.setDisplaySize(Math.max(0, 180 * status.mpPercent()), 8);
+      this._mpFill.setDisplaySize(Math.max(0, HUD_BAR_W * status.mpPercent()), 11);
       this._mpText.setText(status.mp + '/' + status.maxMp);
     }
 
     if (status.xp !== this._hud.xp || status.xpToNext !== this._hud.xpToNext) {
       this._hud.xp = status.xp; this._hud.xpToNext = status.xpToNext;
-      this._xpFill.setDisplaySize(180 * status.xpPercent(), 8);
+      this._xpFill.setDisplaySize(HUD_BAR_W * status.xpPercent(), 4);
       this._xpText.setText('XP ' + status.xp + '/' + status.xpToNext);
     }
 
@@ -1424,7 +1428,7 @@ var UIScene = new Phaser.Class({
     if (this.registry.get('hurtFlash')) {
       this.registry.set('hurtFlash', false);
       this.tweens.killTweensOf(this._hurtVignette);
-      this._hurtVignette.setAlpha(0.38);
+      this._hurtVignette.setAlpha(GameSettings.get('reduceShake') ? 0.1 : 0.38);
       this.tweens.add({ targets: this._hurtVignette, alpha: 0, duration: 380, ease: 'Quad.easeOut' });
     }
 
@@ -1562,6 +1566,9 @@ var UIScene = new Phaser.Class({
         this._debuffText.setAlpha(1);
       }
     }
+
+    var panelHeight = newDebuffStr ? 100 : status.statPoints > 0 ? 82 : 66;
+    if (this._hudBgLeft.height !== panelHeight) this._hudBgLeft.setSize(208, panelHeight);
 
     if (this._invDirty) {
       if (!this._invOpen) {
@@ -1710,7 +1717,7 @@ var UIScene = new Phaser.Class({
           _fmtN(status.followers) + ' followers' + favsLine + goldLine
         );
         // Grow the panel backing so favs/gold lines never hang off the edge
-        this._hudBgRight.setSize(214, Math.max(170, this._viewsText.y + this._viewsText.height + 2));
+        this._hudBgRight.setSize(238, Math.max(112, this._viewsText.y + this._viewsText.height + 2));
       }
     }
 
@@ -1719,7 +1726,7 @@ var UIScene = new Phaser.Class({
     if (this._sysMessages.length > 0 && now - this._sysTimer > 3200) {
       var sm = this._sysMessages.shift();
       this._sysTimer = now;
-      var sColor = sm.type === 'achievement' ? '#ffdd44' : '#ffcc55';
+      var sColor = sm.type === 'achievement' ? '#ffdd44' : '#ffd592';
       this._sysText.setText(sm.text).setColor(sColor).setAlpha(1);
       this.tweens.killTweensOf(this._sysText);
       this.tweens.add({ targets: this._sysText, alpha: 0, delay: 2800, duration: 400 });
@@ -1832,7 +1839,7 @@ var UIScene = new Phaser.Class({
     this._closureText.setAlpha(alpha);
     this._statPtsText.setAlpha(alpha);
     this._viewsText.setAlpha(alpha);
-    this._hudBgRight.setAlpha(visible ? 0.52 : 0);
+    this._hudBgRight.setAlpha(visible ? 1 : 0);
     // Donut ability buttons (unlocked after tutorial)
     var donutAlpha = alpha;
     [this._spellBg, this._spellFill, this._spellAccent, this._spellBorder, this._spellLabel, this._spellKey,
@@ -1852,7 +1859,7 @@ var UIScene = new Phaser.Class({
     targets.forEach(function (t) { t.setAlpha(0); });
     this._hudBgRight.setAlpha(0);
     this.tweens.add({ targets: targets, alpha: 1, duration: 1200, ease: 'Sine.easeOut' });
-    this.tweens.add({ targets: this._hudBgRight, alpha: 0.52, duration: 1200, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: this._hudBgRight, alpha: 1, duration: 1200, ease: 'Sine.easeOut' });
   },
 
   _showTV: function (roomName) {
@@ -1900,7 +1907,7 @@ var UIScene = new Phaser.Class({
         var abbr = _hotlistAbbr(item);
         var isConsumable = item.type === 'consumable';
         var isMp = item.type === 'mana_potion';
-        var slotColor = isConsumable ? '#ffcc88' : (isMp ? '#88aaff' : '#ddccff');
+        var slotColor = isConsumable ? '#ffcc88' : (isMp ? '#dceef7' : '#e0eae5');
         var slotStroke = isConsumable ? 0xcc8833 : (isMp ? 0x3355cc : 0x8866cc);
         var slotBg = isConsumable ? 0x221100 : (isMp ? 0x001133 : 0x220033);
         slot.item.setText(abbr).setColor(slotColor);
@@ -1914,7 +1921,7 @@ var UIScene = new Phaser.Class({
         slot.item.setText('');
         slot.count.setText('');
         slot.border.setStrokeStyle(1, 0x443366);
-        slot.bg.setFillStyle(0x110022, 0.85);
+        slot.bg.setFillStyle(0x192a32, 0.85);
       }
     }
   },

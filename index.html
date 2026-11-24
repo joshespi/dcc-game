@@ -15,6 +15,9 @@
       overflow: hidden;
     }
     canvas { display: block; image-rendering: pixelated; }
+    @media (max-width: 959px), (max-height: 639px) {
+      canvas { image-rendering: auto !important; }
+    }
   </style>
 </head>
 <body>
