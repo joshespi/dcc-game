@@ -1,6 +1,5 @@
-var GAME_VERSION = '0.3.1+20261011-01';
+var GAME_VERSION = '0.3.1+20261123-art';
 [
-  'src/sprites.js',
   'src/systems/Settings.js',
   'src/systems/GameClock.js',
   'src/systems/Audio.js',

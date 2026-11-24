@@ -284,7 +284,7 @@ var MessageSystem = (function () {
     return screens[name] || 'THE TV DISPLAYS STATIC. A FAINT SHAPE IS VISIBLE. DONUT REFUSES TO DESCRIBE IT.';
   };
 
-  // Tutorial Guild Hall dialog — Mordecai (skyfowl, Borant Corp liaison, Floor 1 avatar)
+  // Tutorial Guild Hall dialog — Mordecai (rat, Borant Corp liaison, Floor 1 avatar)
   // Lore-accurate: formally constrained, but quietly on Carl's side. Guarded warmth.
   MessageSystem.tutorialStep = function (step) {
     var steps = [
