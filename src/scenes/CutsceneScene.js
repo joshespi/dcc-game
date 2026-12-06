@@ -13,9 +13,9 @@ var CutsceneScene = new Phaser.Class({
 
     var TEXT_X = 455; // dialogue column beside Mordecai in the guildhall art
     this.add.image(0, 0, 'guildhall').setOrigin(0);
-    this.add.rectangle(TEXT_X, 222, 461, 3, 0xd0a367).setOrigin(0);
+    this.add.rectangle(TEXT_X, 222, 461, 3, UI_PALETTE.goldBorder).setOrigin(0);
     this.add.text(TEXT_X, 192, 'MORDECAI', {
-      fontFamily: 'monospace', fontStyle: 'bold', fontSize: '18px', color: '#ffcf87',
+      fontFamily: 'monospace', fontStyle: 'bold', fontSize: '18px', color: UI_PALETTE.title,
     });
 
     var LINES = [
@@ -51,7 +51,7 @@ var CutsceneScene = new Phaser.Class({
         var txt = scene.add.text(TEXT_X, H * 0.48, line.text, {
           fontFamily: 'monospace',
           fontSize: '16px',
-          color: '#e6ece3',
+          color: UI_PALETTE.text,
           align: 'left',
           lineSpacing: 9,
           stroke: '#000000',
@@ -69,7 +69,7 @@ var CutsceneScene = new Phaser.Class({
 
     // Skip hint
     var skipHint = this.add.text(W - 14, H - 12, 'SPACE / click to skip', {
-      fontFamily: 'monospace', fontSize: '10px', color: '#d3d9cf',
+      fontFamily: 'monospace', fontSize: '10px', color: UI_PALETTE.muted,
     }).setOrigin(1, 1).setDepth(10).setAlpha(0);
     this.time.delayedCall(1200, function () {
       scene.tweens.add({ targets: skipHint, alpha: 0.7, duration: 800 });

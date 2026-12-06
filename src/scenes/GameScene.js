@@ -190,11 +190,11 @@ var GameScene = new Phaser.Class({
       var left = (this._guildHall.x + 1) * 32 + 22;
       var top = (this._guildHall.y + 1) * 32 + 22;
       var right = (this._guildHall.x + this._guildHall.w - 1) * 32 - 22;
-      this.add.image(left, top, 'bookcase').setDepth(3);
-      this.add.image(right, top, 'bookcase').setDepth(3);
-      this.add.image(ghCX, top, 'guild_banner').setDepth(3);
-      this.add.image(ghCX, top + 12, 'lamplight').setTint(0xffbd71).setDepth(2);
-      this._guildNPC = this.add.image(ghCX, ghCY, npcKey).setDepth(8).setScale(1.2);
+      this.add.image(left, top, 'art', 'bookcase').setDepth(3);
+      this.add.image(right, top, 'art', 'bookcase').setDepth(3);
+      this.add.image(ghCX, top, 'art', 'guild_banner').setDepth(3);
+      this.add.image(ghCX, top + 12, 'art', 'lamplight').setTint(0xffbd71).setDepth(2);
+      this._guildNPC = this.add.image(ghCX, ghCY, 'art', npcKey).setDepth(8).setScale(1.2);
       this.tweens.add({
         targets: this._guildNPC, alpha: 0.75, duration: 1200,
         yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
@@ -209,7 +209,7 @@ var GameScene = new Phaser.Class({
       var sgr = this._secondaryGuildHalls[sgi];
       var sgCX = (sgr.x + Math.floor(sgr.w / 2)) * 32 + 16;
       var sgCY = (sgr.y + Math.floor(sgr.h / 2) - 1) * 32 + 16;
-      var sgSpr = this.add.image(sgCX, sgCY, npcKey).setDepth(8).setScale(1.0);
+      var sgSpr = this.add.image(sgCX, sgCY, 'art', npcKey).setDepth(8).setScale(1.0);
       sgSpr.setAlpha(0.85);
       this._secondaryGuildNPCs.push(sgSpr);
     }
@@ -273,7 +273,7 @@ var GameScene = new Phaser.Class({
       var bsr = this._safeRooms[bsi];
       var bmx = (bsr.x + 1) * 32 + 16;
       var bmy = (bsr.y + Math.floor(bsr.h / 2)) * 32 + 16;
-      var bmspr = this.add.image(bmx, bmy, 'bopca').setDepth(11);
+      var bmspr = this.add.image(bmx, bmy, 'art', 'bopca').setDepth(11);
       this.add.text(bmx, bmy - 20, 'TALLY', {
         fontFamily: 'monospace', fontSize: '8px', color: '#aaddff',
       }).setOrigin(0.5, 1).setDepth(12);
@@ -288,7 +288,7 @@ var GameScene = new Phaser.Class({
         // Place mailbox offset from Bopca — south-east corner of safe room
         var mbx = (mbsr.x + mbsr.w - 2) * 32 + 16;
         var mby = (mbsr.y + mbsr.h - 2) * 32 + 16;
-        var mbspr = this.add.image(mbx, mby, 'mailbox').setDepth(11);
+        var mbspr = this.add.image(mbx, mby, 'art', 'mailbox').setDepth(11);
         this._mailboxes.push({ sprite: mbspr, x: mbx, y: mby, _opened: false });
       }
     }
@@ -650,9 +650,9 @@ var GameScene = new Phaser.Class({
     if (prev) this._removeBubble(prev);
 
     var bubble = this.add.text(spr.x, spr.y - 32, dialogue, {
-      fontFamily: 'monospace', fontSize: '11px', color: '#ffffff',
+      fontFamily: 'monospace', fontSize: '11px', color: UI_PALETTE.text,
       stroke: '#000000', strokeThickness: 3,
-      backgroundColor: '#172730', padding: { x: 9, y: 5 },
+      backgroundColor: UI_PALETTE.speechBg, padding: { x: 9, y: 5 },
       align: 'center', wordWrap: { width: 320, useAdvancedWrap: true }
     }).setDepth(60).setOrigin(0.5, 1).setAlpha(0);
     bubble._speaker  = speaker;
@@ -1086,8 +1086,8 @@ var GameScene = new Phaser.Class({
         if (tiles[y][x] !== DungeonGenerator.WALL || tiles[y + 1][x] === DungeonGenerator.WALL) continue;
         if ((x + y) % 3 !== 0) continue;
         var wx = x * 32 + 16, wy = y * 32 + 20;
-        this.add.image(wx, wy + 12, 'lamplight').setTint(color).setDepth(1);
-        this.add.image(wx, wy, 'lamp' + floor).setDepth(2);
+        this.add.image(wx, wy + 12, 'art', 'lamplight').setTint(color).setDepth(1);
+        this.add.image(wx, wy, 'art', 'lamp' + floor).setDepth(2);
       }
     }
   },
@@ -1100,8 +1100,8 @@ var GameScene = new Phaser.Class({
       var iw   = (sr.w - 2) * 32;   // interior width (excl. walls)
       var ix   = (sr.x + 1) * 32;   // interior left edge
 
-      this.add.image(ix + iw / 2, ry + 42, 'diner').setDepth(3);
-      this.add.image(ix + iw - 22, ry + 42, 'supply_crate').setDepth(3);
+      this.add.image(ix + iw / 2, ry + 42, 'art', 'diner').setDepth(3);
+      this.add.image(ix + iw - 22, ry + 42, 'art', 'supply_crate').setDepth(3);
 
       // Water fountain — left interior, mid-height
       var fontY = ry + Math.floor(sr.h / 2) * 32 - 4;
@@ -1241,7 +1241,7 @@ var GameScene = new Phaser.Class({
             if (_inAnySafe(tx, ty)) continue;
             if (bossRoom && _inRoom(tx, ty, bossRoom, PAD)) continue;
             var bx = tx * 32 + 16, by2 = ty * 32 + 16;
-            var box = scene.physics.add.staticImage(bx, by2, 'loot_box');
+            var box = scene.physics.add.staticImage(bx, by2, 'art', 'loot_box');
             box.setDepth(5).setTint(0xffdd88);
             box._opened = false;
             box._tier = 'bronze';
@@ -1453,7 +1453,7 @@ var GameScene = new Phaser.Class({
       var cd = this._claimedBoxes[ci];
       var tx = this.carl.x() + (ci - Math.floor(this._claimedBoxes.length / 2)) * 24;
       var ty = this.carl.y() + 28;
-      var ghost = this.add.image(tx, ty, 'loot_box').setDepth(5);
+      var ghost = this.add.image(tx, ty, 'art', 'loot_box').setDepth(5);
       ghost.setTint(_tierTint(cd.tier));
       ghost._opened   = false;
       ghost._tier     = cd.tier;
@@ -1560,7 +1560,7 @@ var GameScene = new Phaser.Class({
             duration: 80,
             yoyo: true,
             onComplete: function () {
-              if (box.setTexture) box.setTexture('loot_box_open');
+              if (box.setFrame) box.setFrame('loot_box_open');
             }
           });
 
@@ -1798,7 +1798,7 @@ var GameScene = new Phaser.Class({
     for (var i = 0; i < numOrbs; i++) {
       var ox = enemy.sprite.x + (Math.random() - 0.5) * 30;
       var oy = enemy.sprite.y + (Math.random() - 0.5) * 30;
-      var orb = scene.xpOrbs.create(ox, oy, 'xp_orb');
+      var orb = scene.xpOrbs.create(ox, oy, 'art', 'xp_orb');
       orb._xp = Math.ceil(enemy.xpValue / numOrbs);
       orb._spawnTime = GameClock.now();
       orb.setDepth(6);
@@ -1919,7 +1919,7 @@ var GameScene = new Phaser.Class({
   _spawnCorpse: function (enemy, items) {
     var scene = this;
     var cx = enemy.sprite.x, cy = enemy.sprite.y;
-    var spr = scene.add.image(cx, cy, enemy.sprite.texture.key)
+    var spr = scene.add.image(cx, cy, 'art', enemy.sprite.frame.name)
       .setDepth(4).setAlpha(0.55).setTint(0x441111).setAngle(90);
     var corpse = { sprite: spr, typeName: enemy.displayName(), items: items, _looted: false };
     scene.corpses.push(corpse);
@@ -2550,11 +2550,11 @@ var GameScene = new Phaser.Class({
     var flavor = _bossFlavor(this._bossEnemy ? this._bossEnemy._bossType : 'hoarder');
     var b = this._bossEnemy;
     if (b) {
-      var plate = this.add.rectangle(0, 0, 280, 44, 0x14232c, 0.96)
-        .setOrigin(0).setStrokeStyle(1, 0xc69962);
-      var portrait = this.add.image(23, 22, b.sprite.texture.key).setDisplaySize(38, 38);
+      var plate = this.add.rectangle(0, 0, 280, 44, UI_PALETTE.panelBg, 0.96)
+        .setOrigin(0).setStrokeStyle(1, UI_PALETTE.goldBorder);
+      var portrait = this.add.image(23, 22, 'art', b.sprite.frame.name).setDisplaySize(38, 38);
       var name = this.add.text(48, 22, b.displayName(), {
-        fontFamily: 'monospace', fontSize: '15px', color: '#ffdb9e',
+        fontFamily: 'monospace', fontSize: '15px', color: UI_PALETTE.title,
         wordWrap: { width: 225 },
       }).setOrigin(0, 0.5);
       var card = this.add.container((this.cameras.main.width - 280) / 2, 110, [plate, portrait, name])
@@ -2582,7 +2582,7 @@ var GameScene = new Phaser.Class({
   },
 
   _spawnBossBox: function (tier, x, y) {
-    var box = this.physics.add.staticImage(x, y, 'loot_box');
+    var box = this.physics.add.staticImage(x, y, 'art', 'loot_box');
     box.setDepth(5).setTint(_tierTint(tier));
     box._opened = false; box._tier = tier;
     box._contents = this._lootTableForTier(tier);
@@ -2626,7 +2626,7 @@ var GameScene = new Phaser.Class({
     var bflavor = _bossFlavor(enemy._bossType);
     var bossDropPool = bflavor.dropPool(scene.currentFloor);
     var uniqueDrop = bossDropPool[Math.floor(Math.random() * bossDropPool.length)];
-    var ubox = scene.physics.add.staticImage(enemy.sprite.x - 20, enemy.sprite.y - 16, 'loot_box');
+    var ubox = scene.physics.add.staticImage(enemy.sprite.x - 20, enemy.sprite.y - 16, 'art', 'loot_box');
     ubox.setDepth(5).setTint(_tierTint('legendary'));
     ubox._opened = false; ubox._tier = 'legendary'; ubox._contents = uniqueDrop; ubox._isDrop = true;
     scene.lootBoxes.push(ubox);
@@ -2724,7 +2724,7 @@ var GameScene = new Phaser.Class({
 
     scene.time.delayedCall(350, function () {
       if (boss.isDead()) return;
-      var junk = scene.physics.add.image(bx, by, 'weapon');
+      var junk = scene.physics.add.image(bx, by, 'art', 'weapon');
       junk.setDepth(14).setTint(0xcc8844).setScale(0.7);
       junk.setCircle(8);
       var dx = tx - bx, dy = ty - by;

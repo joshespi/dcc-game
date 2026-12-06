@@ -18,9 +18,9 @@ var PauseScene = new Phaser.Class({
     var PW = 400, PH = 330, px = W / 2 - PW / 2, py = H / 2 - PH / 2;
     // Full-screen blocker so clicks don't reach anything underneath
     this.add.rectangle(0, 0, W, H, 0x000000, 0.72).setOrigin(0, 0).setInteractive();
-    this.add.rectangle(px, py, PW, PH, 0x111d25, 0.97).setOrigin(0, 0).setStrokeStyle(2, 0xbd965c);
+    this.add.rectangle(px, py, PW, PH, UI_PALETTE.panelBg, 0.97).setOrigin(0, 0).setStrokeStyle(2, UI_PALETTE.goldBorder);
     this.add.text(W / 2, py + 22, 'PAUSED', {
-      fontFamily: 'monospace', fontSize: '22px', color: '#ffd592',
+      fontFamily: 'monospace', fontSize: '22px', color: UI_PALETTE.title,
       stroke: '#000000', strokeThickness: 3,
     }).setOrigin(0.5, 0);
 
@@ -56,23 +56,23 @@ var PauseScene = new Phaser.Class({
     var rowH = 38, y0 = py + 70;
     this._items.forEach(function (item, i) {
       var y = y0 + i * rowH;
-      var bg = scene.add.rectangle(px + 16, y, PW - 32, rowH - 6, 0x192a32, 0.9).setOrigin(0, 0)
+      var bg = scene.add.rectangle(px + 16, y, PW - 32, rowH - 6, UI_PALETTE.rowBg, 0.9).setOrigin(0, 0)
         .setInteractive({ useHandCursor: true });
       item.bg = bg;
       item.labelText = scene.add.text(px + 30, y + 9, item.label, {
-        fontFamily: 'monospace', fontSize: '13px', color: '#e0eae5' }).setOrigin(0, 0);
+        fontFamily: 'monospace', fontSize: '13px', color: UI_PALETTE.text }).setOrigin(0, 0);
       item.valueText = scene.add.text(px + PW - 30, y + 10, '', {
-        fontFamily: 'monospace', fontSize: '11px', color: '#c0d4d3' }).setOrigin(1, 0);
+        fontFamily: 'monospace', fontSize: '11px', color: UI_PALETTE.statLabel }).setOrigin(1, 0);
       bg.on('pointerover', function () { scene._select(i); });
       bg.on('pointerdown', function () { scene._select(i); scene._act(0); });
     });
 
     this.add.text(W / 2, py + PH - 56,
       '↑↓ select    ←→ adjust    ENTER choose\nESC resume    N mute', {
-      fontFamily: 'monospace', fontSize: '10px', color: '#a8c0bf', align: 'center', lineSpacing: 4,
+      fontFamily: 'monospace', fontSize: '10px', color: UI_PALETTE.muted, align: 'center', lineSpacing: 4,
     }).setOrigin(0.5, 0);
     this.add.text(W / 2, py + PH - 20, 'Progress autosaves. Quitting keeps your last save.', {
-      fontFamily: 'monospace', fontSize: '9px', color: '#94adae',
+      fontFamily: 'monospace', fontSize: '9px', color: UI_PALETTE.muted,
     }).setOrigin(0.5, 0);
 
     var kb = this.input.keyboard;
@@ -109,9 +109,9 @@ var PauseScene = new Phaser.Class({
     var sel = this._sel;
     this._items.forEach(function (item, i) {
       var on = i === sel;
-      item.bg.setFillStyle(on ? 0x34484f : 0x192a32, 0.95).setStrokeStyle(on ? 2 : 1, on ? 0xffdd57 : 0x547780);
-      item.labelText.setColor(on ? '#ffffff' : '#e0eae5');
-      item.valueText.setText(item.value()).setColor(item.warn && item.warn() ? '#ff8866' : '#c0d4d3');
+      item.bg.setFillStyle(on ? UI_PALETTE.rowSelected : UI_PALETTE.rowBg, 0.95).setStrokeStyle(on ? 2 : 1, on ? UI_PALETTE.focusBorder : UI_PALETTE.border);
+      item.labelText.setColor(on ? '#ffffff' : UI_PALETTE.text);
+      item.valueText.setText(item.value()).setColor(item.warn && item.warn() ? '#ff8866' : UI_PALETTE.statLabel);
     });
   },
 

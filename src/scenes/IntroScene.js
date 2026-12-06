@@ -52,7 +52,7 @@ var IntroScene = new Phaser.Class({
 
     // Version display
     this.add.text(W - 6, H - 6, 'v' + GAME_VERSION.split('+')[0], {
-      fontFamily: 'monospace', fontSize: '9px', color: '#555566', align: 'right'
+      fontFamily: 'monospace', fontSize: '9px', color: UI_PALETTE.muted, align: 'right'
     }).setOrigin(1, 1).setDepth(101);
   },
 
@@ -62,7 +62,7 @@ var IntroScene = new Phaser.Class({
 
     scene.add.image(0, 0, 'collapse').setOrigin(0);
     var lines = [
-      { text: 'DUNGEON CRAWLER', size: 22, color: '#ffda99', y: 45, delay: 0 },
+      { text: 'DUNGEON CRAWLER', size: 22, color: UI_PALETTE.title, y: 45, delay: 0 },
       { text: 'CARL', size: 74, color: '#fff0d2', y: 63, delay: 0 },
       { text: 'The surface has collapsed.', size: 18, color: '#ffffff', y: 169, delay: 700 },
       { text: 'Forty-seven billion humans have been deposited\ninto the World Dungeon.', size: 14, color: '#ebdfd2', y: 207, delay: 1400 },
@@ -93,17 +93,17 @@ var IntroScene = new Phaser.Class({
 
     function makeBtn(label, sub, x, y, w, onClick) {
       var h = 72;
-      var bg = scene.add.rectangle(x, y, w, h, 0x121e27, 0.96)
-        .setStrokeStyle(2, 0xe1ad64, 1).setInteractive({ useHandCursor: true });
+      var bg = scene.add.rectangle(x, y, w, h, UI_PALETTE.panelBg, 0.96)
+        .setStrokeStyle(2, UI_PALETTE.goldBorder, 1).setInteractive({ useHandCursor: true });
       var t = scene.add.text(x, y - 14, label, {
-        fontFamily: 'monospace', fontSize: '18px', color: '#ffdd57',
+        fontFamily: 'monospace', fontSize: '18px', color: UI_PALETTE.title,
       }).setOrigin(0.5);
       var s = scene.add.text(x, y + 14, sub || '', {
-        fontFamily: 'monospace', fontSize: '10px', color: '#9999bb',
+        fontFamily: 'monospace', fontSize: '10px', color: UI_PALETTE.muted,
         align: 'center', lineSpacing: 4,
       }).setOrigin(0.5);
-      bg.on('pointerover', function () { bg.setFillStyle(0x253a43, 0.96); t.setColor('#ffffff'); });
-      bg.on('pointerout',  function () { bg.setFillStyle(0x121e27, 0.96); t.setColor('#ffdd57'); });
+      bg.on('pointerover', function () { bg.setFillStyle(UI_PALETTE.rowHover, 0.96); t.setColor('#ffffff'); });
+      bg.on('pointerout',  function () { bg.setFillStyle(UI_PALETTE.panelBg, 0.96); t.setColor(UI_PALETTE.title); });
       bg.on('pointerdown', onClick);
       [bg, t, s].forEach(function (o) { o.setAlpha(0); });
       scene.tweens.add({ targets: [bg, t, s], alpha: 1, duration: 500 });

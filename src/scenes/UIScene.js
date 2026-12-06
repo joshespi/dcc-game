@@ -82,10 +82,10 @@ var UIScene = new Phaser.Class({
 
     // ── HUD panel backgrounds — subtle dark overlay so text reads over any tile ─
     // Both backings grow only when status text needs the extra space.
-    this._hudBgLeft  = this.add.rectangle(4, 4, 208, 66, 0x101c24, 0.93).setOrigin(0, 0).setDepth(198).setStrokeStyle(1, 0x759095);
-    this._hudBgRight = this.add.rectangle(W - 242, 4, 238, 112, 0x101c24, 0.96).setOrigin(0, 0).setDepth(198).setStrokeStyle(1, 0x759095);
+    this._hudBgLeft  = this.add.rectangle(4, 4, 208, 66, UI_PALETTE.panelBg, 0.93).setOrigin(0, 0).setDepth(198).setStrokeStyle(1, UI_PALETTE.border);
+    this._hudBgRight = this.add.rectangle(W - 242, 4, 238, 112, UI_PALETTE.panelBg, 0.96).setOrigin(0, 0).setDepth(198).setStrokeStyle(1, UI_PALETTE.border);
 
-    this.add.image(24, 29, 'carl_portrait').setDepth(202);
+    this.add.image(24, 29, 'art', 'carl_portrait').setDepth(202);
 
     // ── HP bar ───────────────────────────────────────────────────────────────
     this._hpBg = this.add.rectangle(44, 14, HUD_BAR_W, 14, 0x220000).setOrigin(0, 0).setDepth(200);
@@ -122,7 +122,7 @@ var UIScene = new Phaser.Class({
 
     // ── Level / Floor ─────────────────────────────────────────────────────────
     this._levelText = this.add.text(14, 54, '', {
-      fontFamily: 'monospace', fontSize: '12px', color: '#ffd592'
+      fontFamily: 'monospace', fontSize: '12px', color: UI_PALETTE.title
     }).setDepth(203).setOrigin(0, 0);
 
     this._xpText = this.add.text(194, 55, '', {
@@ -176,8 +176,8 @@ var UIScene = new Phaser.Class({
     // Dark backing — stored for HUD lock/unlock visibility
     this._mmBg1 = this.add.rectangle(MM_X, MM_Y, MM_SIZE, MM_SIZE, 0x000000, 0.7)
       .setOrigin(0, 0).setDepth(205);
-    this._mmBg2 = this.add.rectangle(MM_X, MM_Y, MM_SIZE, MM_SIZE, 0x547780)
-      .setOrigin(0, 0).setDepth(206).setFillStyle(0, 0).setStrokeStyle(1, 0x547780);
+    this._mmBg2 = this.add.rectangle(MM_X, MM_Y, MM_SIZE, MM_SIZE)
+      .setOrigin(0, 0).setDepth(206).setStrokeStyle(1, UI_PALETTE.border);
 
     // Canvas texture — redrawn each time player moves a tile
     this._mmCanvas = document.createElement('canvas');
@@ -208,9 +208,9 @@ var UIScene = new Phaser.Class({
     this._fmTex    = this.textures.addCanvas('fullmap_bg', this._fmCanvas);
     this._fmBg     = this.add.rectangle(FMX, FMY, FMW, FMH, 0x000000, 0.88).setOrigin(0, 0).setDepth(300).setVisible(false);
     this._fmImage  = this.add.image(FMX, FMY, 'fullmap_bg').setOrigin(0, 0).setDepth(301).setVisible(false);
-    this._fmBorder = this.add.rectangle(FMX, FMY, FMW, FMH, 0x547780).setOrigin(0, 0).setDepth(302).setFillStyle(0, 0).setStrokeStyle(1, 0x547780).setVisible(false);
+    this._fmBorder = this.add.rectangle(FMX, FMY, FMW, FMH).setOrigin(0, 0).setDepth(302).setStrokeStyle(1, UI_PALETTE.border).setVisible(false);
     this._fmLabel  = this.add.text(FMX + FMW / 2, FMY + 6, '[M] CLOSE MAP', {
-      fontFamily: 'monospace', fontSize: '9px', color: '#556677'
+      fontFamily: 'monospace', fontSize: '9px', color: UI_PALETTE.muted
     }).setDepth(303).setOrigin(0.5, 0).setVisible(false);
     this._fmCarl   = this.add.rectangle(0, 0, 4, 4, 0xffdd44).setDepth(304).setOrigin(0.5).setVisible(false);
     this._fmStairs = this.add.rectangle(0, 0, 4, 4, 0x44ff88).setDepth(304).setOrigin(0.5).setVisible(false);
@@ -220,7 +220,7 @@ var UIScene = new Phaser.Class({
 
     // ── Social metrics — below minimap ───────────────────────────────────────
     this._viewsText = this.add.text(MM_RIGHT_EDGE, 74, '', {
-      fontFamily: 'monospace', fontSize: '9px', color: '#b4b4c6', align: 'right'
+      fontFamily: 'monospace', fontSize: '9px', color: UI_PALETTE.muted, align: 'right'
     }).setDepth(203).setOrigin(1, 0).setAlpha(0);
 
     // ── Action buttons — ATTACK (SPACE) and POTION (E) ───────────────────────
@@ -295,7 +295,7 @@ var UIScene = new Phaser.Class({
     this._sysBg = this.add.rectangle(0, H - 48, W, 24, 0x14110a, 0.78)
       .setOrigin(0, 0).setDepth(199);
     this._sysText = this.add.text(MSG_CX, H - 36, '', {
-      fontFamily: 'monospace', fontSize: '12px', color: '#ffd592',
+      fontFamily: 'monospace', fontSize: '12px', color: UI_PALETTE.title,
       align: 'center', wordWrap: { width: MSG_W }
     }).setDepth(204).setOrigin(0.5);
     // Bottom strip: CHARACTER chat + game feedback — cyan
@@ -312,7 +312,7 @@ var UIScene = new Phaser.Class({
     // Persistent mini controls line — sits above the action buttons + message strips
     this._hint = this.add.text(W / 2, H - 64,
       'WASD move   SPACE attack   E interact   Q missile   R surge   I inventory   K skills   ESC menu',
-      { fontFamily: 'monospace', fontSize: '10px', color: '#c9bbdd',
+      { fontFamily: 'monospace', fontSize: '10px', color: UI_PALETTE.statLabel,
         backgroundColor: 'rgba(0,0,0,0.55)', padding: { x: 6, y: 2 } }
     ).setDepth(203).setOrigin(0.5);
     // Fade to dim after 14s — stays legible
@@ -337,30 +337,29 @@ var UIScene = new Phaser.Class({
 
     // ── TV panel (shown on first visit, dismissed by any key) ─────────────────
     this._tvPanel = this.add.container(0, -Math.round(H * 0.28)).setDepth(350).setVisible(false);
-    var tvBg     = this.add.rectangle(W / 2, H / 2, 560, 220, 0x111d25, 0.97).setOrigin(0.5);
-    var tvBorder = this.add.rectangle(W / 2, H / 2, 560, 220, 0x997733)
-      .setOrigin(0.5).setFillStyle(0, 0).setStrokeStyle(2, 0xffdd77);
+    var tvBg = this.add.rectangle(W / 2, H / 2, 560, 220, UI_PALETTE.panelBg, 0.97)
+      .setOrigin(0.5).setStrokeStyle(2, UI_PALETTE.goldBorder);
     this._tvRoomName = this.add.text(W / 2, H / 2 - 72, '', {
-      fontFamily: 'monospace', fontSize: '22px', color: '#ffdd88',
+      fontFamily: 'monospace', fontSize: '22px', color: UI_PALETTE.title,
       stroke: '#000000', strokeThickness: 3,
     }).setOrigin(0.5);
     var tvScreenLabel = this.add.text(W / 2, H / 2 - 42, '[ TV SCREEN 1 / 3 ]', {
-      fontFamily: 'monospace', fontSize: '9px', color: '#554422',
+      fontFamily: 'monospace', fontSize: '9px', color: UI_PALETTE.muted,
     }).setOrigin(0.5);
     this._tvMsg = this.add.text(W / 2, H / 2 - 6, '', {
-      fontFamily: 'monospace', fontSize: '13px', color: '#ddccaa',
+      fontFamily: 'monospace', fontSize: '13px', color: UI_PALETTE.text,
       wordWrap: { width: 500 }, align: 'center',
     }).setOrigin(0.5);
     var tvScreen2Label = this.add.text(W / 2, H / 2 + 48, '[ TV SCREEN 2 / 3 ]  CRAWLER COUNT', {
-      fontFamily: 'monospace', fontSize: '9px', color: '#554422',
+      fontFamily: 'monospace', fontSize: '9px', color: UI_PALETTE.muted,
     }).setOrigin(0.5);
     this._tvCountdown = this.add.text(W / 2, H / 2 + 62, '', {
       fontFamily: 'monospace', fontSize: '12px', color: '#aabb99',
     }).setOrigin(0.5);
     var tvDismiss = this.add.text(W / 2, H / 2 + 90, 'PRESS ANY KEY TO DISMISS', {
-      fontFamily: 'monospace', fontSize: '9px', color: '#443322',
+      fontFamily: 'monospace', fontSize: '9px', color: UI_PALETTE.muted,
     }).setOrigin(0.5);
-    this._tvPanel.add([tvBg, tvBorder, this._tvRoomName, tvScreenLabel,
+    this._tvPanel.add([tvBg, this._tvRoomName, tvScreenLabel,
                        this._tvMsg, tvScreen2Label, this._tvCountdown, tvDismiss]);
     this._tvOpen = false;
 
@@ -698,25 +697,24 @@ var UIScene = new Phaser.Class({
     this._invPanel = this.add.container(0, 0).setDepth(DEPTH).setVisible(false);
 
     // Background + border
-    var bg     = this.add.rectangle(px, py, pw, ph, 0x111d25, 0.97).setOrigin(0, 0);
-    var border = this.add.rectangle(px, py, pw, ph, 0x6644cc)
-      .setOrigin(0, 0).setFillStyle(0, 0).setStrokeStyle(2, 0xbd965c);
+    var bg = this.add.rectangle(px, py, pw, ph, UI_PALETTE.panelBg, 0.97)
+      .setOrigin(0, 0).setStrokeStyle(2, UI_PALETTE.goldBorder);
     var title  = this.add.text(px + pw / 2, py + 10, '[ CRAWLER INVENTORY ]', {
-      fontFamily: 'monospace', fontSize: '14px', color: '#ffd592'
+      fontFamily: 'monospace', fontSize: '14px', color: UI_PALETTE.title
     }).setOrigin(0.5, 0);
 
     // Vertical divider between stats and list
-    var divider = this.add.rectangle(LIST_X, py + HDR_H, 1, ph - HDR_H - FOOT_H, 0x46616a).setOrigin(0, 0);
+    var divider = this.add.rectangle(LIST_X, py + HDR_H, 1, ph - HDR_H - FOOT_H, UI_PALETTE.divider).setOrigin(0, 0);
 
     var foot = this.add.text(px + pw / 2, py + ph - 6, '[I] close   [↑↓] scroll   click/[C] craft   click to equip/use', {
-      fontFamily: 'monospace', fontSize: '9px', color: '#9cb4b5'
+      fontFamily: 'monospace', fontSize: '9px', color: UI_PALETTE.muted
     }).setOrigin(0.5, 1);
 
-    this._invPanel.add([bg, border, title, divider, foot]);
+    this._invPanel.add([bg, title, divider, foot]);
 
     // Stats text (left column) — rebuilt each refresh
     this._invStatsText = this.add.text(px + 10, py + HDR_H + 6, '', {
-      fontFamily: 'monospace', fontSize: '11px', color: '#dfebe6', lineSpacing: 2,
+      fontFamily: 'monospace', fontSize: '11px', color: UI_PALETTE.text, lineSpacing: 2,
     }).setOrigin(0, 0);
     this._invPanel.add(this._invStatsText);
 
@@ -730,9 +728,9 @@ var UIScene = new Phaser.Class({
       (function (tabName, idx) {
         var tx = LIST_X + idx * tabW;
         var ty = py + HDR_H;
-        var tbg = scene.add.rectangle(tx, ty, tabW - 2, TAB_H, 0x192a32, 0.9).setOrigin(0, 0);
+        var tbg = scene.add.rectangle(tx, ty, tabW - 2, TAB_H, UI_PALETTE.rowBg, 0.9).setOrigin(0, 0);
         var ttxt = scene.add.text(tx + tabW / 2, ty + TAB_H / 2, tabName, {
-          fontFamily: 'monospace', fontSize: '10px', color: '#776699'
+          fontFamily: 'monospace', fontSize: '10px', color: UI_PALETTE.muted
         }).setOrigin(0.5);
         tbg.setInteractive().on('pointerdown', function () {
           scene._invTab = tabName;
@@ -740,8 +738,8 @@ var UIScene = new Phaser.Class({
           scene._invSelIdx = -1;
           scene._invDirty = true;
         });
-        tbg.on('pointerover',  function () { if (scene._invTab !== tabName) tbg.setFillStyle(0x253a43, 0.9); });
-        tbg.on('pointerout',   function () { if (scene._invTab !== tabName) tbg.setFillStyle(0x192a32, 0.9); });
+        tbg.on('pointerover',  function () { if (scene._invTab !== tabName) tbg.setFillStyle(UI_PALETTE.rowHover, 0.9); });
+        tbg.on('pointerout',   function () { if (scene._invTab !== tabName) tbg.setFillStyle(UI_PALETTE.rowBg, 0.9); });
         scene._invTabBgs.push(tbg);
         scene._invTabTexts.push(ttxt);
         scene._invPanel.add([tbg, ttxt]);
@@ -749,15 +747,15 @@ var UIScene = new Phaser.Class({
     }
 
     // Tab separator line
-    var tabLine = this.add.rectangle(LIST_X, py + HDR_H + TAB_H, LIST_W, 1, 0x443366).setOrigin(0, 0);
+    var tabLine = this.add.rectangle(LIST_X, py + HDR_H + TAB_H, LIST_W, 1, UI_PALETTE.divider).setOrigin(0, 0);
     this._invPanel.add(tabLine);
 
     // ── Scroll indicators ─────────────────────────────────────────────────────
     this._invScrollUp   = this.add.text(LIST_X + LIST_W - 8, LIST_Y0 + 2, '▲', {
-      fontFamily: 'monospace', fontSize: '10px', color: '#6655aa'
+      fontFamily: 'monospace', fontSize: '10px', color: UI_PALETTE.muted
     }).setOrigin(1, 0).setAlpha(0);
     this._invScrollDown = this.add.text(LIST_X + LIST_W - 8, LIST_YB - 2, '▼', {
-      fontFamily: 'monospace', fontSize: '10px', color: '#6655aa'
+      fontFamily: 'monospace', fontSize: '10px', color: UI_PALETTE.muted
     }).setOrigin(1, 1).setAlpha(0);
     this._invPanel.add([this._invScrollUp, this._invScrollDown]);
 
@@ -776,11 +774,11 @@ var UIScene = new Phaser.Class({
           .setOrigin(0, 0);
 
         var rtxt = scene.add.text(LIST_X + 10, ry + ROW_H / 2, '', {
-          fontFamily: 'monospace', fontSize: '11px', color: '#e0eae5'
+          fontFamily: 'monospace', fontSize: '11px', color: UI_PALETTE.text
         }).setOrigin(0, 0.5);
 
         var rstat = scene.add.text(LIST_X + LIST_W - 10, ry + ROW_H / 2, '', {
-          fontFamily: 'monospace', fontSize: '11px', color: '#999'
+          fontFamily: 'monospace', fontSize: '11px', color: UI_PALETTE.statLabel
         }).setOrigin(1, 0.5);
 
         var zone = scene.add.rectangle(LIST_X + 2, ry, LIST_W - 4, ROW_H - 1, 0xffffff, 0)
@@ -790,7 +788,7 @@ var UIScene = new Phaser.Class({
           var rows = scene._invRows;
           var absIdx = rowIdx + scene._invScroll;
           if (absIdx < rows.length && !rows[absIdx].dim) {
-            rbg.setFillStyle(0x253a43, 0.8).setAlpha(1);
+            rbg.setFillStyle(UI_PALETTE.rowHover, 0.8).setAlpha(1);
           }
         });
         zone.on('pointerout', function () {
@@ -843,13 +841,13 @@ var UIScene = new Phaser.Class({
     if (absIdx >= rows.length) { rbg.setAlpha(0); return; }
     var row = rows[absIdx];
     if (absIdx === this._invSelIdx) {
-      rbg.setFillStyle(0x34484f, 1).setAlpha(1);
+      rbg.setFillStyle(UI_PALETTE.rowSelected, 1).setAlpha(1);
     } else if (row.isSectionHeader) {
-      rbg.setFillStyle(0x142129, 1).setAlpha(1);
+      rbg.setFillStyle(UI_PALETTE.rowAlternate, 1).setAlpha(1);
     } else if (row.dim) {
       rbg.setFillStyle(0x000000, 0).setAlpha(0);
     } else {
-      rbg.setFillStyle(0x142129, 0.6).setAlpha(1);
+      rbg.setFillStyle(UI_PALETTE.rowAlternate, 0.6).setAlpha(1);
     }
   },
 
@@ -870,10 +868,9 @@ var UIScene = new Phaser.Class({
     this._shopPanel = this.add.container(0, 0).setDepth(90);
     // Static elements built once
     this._shopPanel.add([
-      this.add.rectangle(px, py, PW, PH, 0x111d25, 0.95).setOrigin(0, 0),
-      this.add.rectangle(px, py, PW, PH, 0x547780).setOrigin(0, 0).setFillStyle(0, 0).setStrokeStyle(1, 0x61878b),
-      this.add.text(px + PW / 2, py + 10, 'TALLY\'S SHOP', { fontFamily: 'monospace', fontSize: '13px', color: '#aaddff' }).setOrigin(0.5, 0),
-      this.add.text(px + PW / 2, py + PH - 14, 'UP/DOWN select   E buy   ESC close', { fontFamily: 'monospace', fontSize: '8px', color: '#445566' }).setOrigin(0.5, 1),
+      this.add.rectangle(px, py, PW, PH, UI_PALETTE.panelBg, 0.95).setOrigin(0, 0).setStrokeStyle(1, UI_PALETTE.border),
+      this.add.text(px + PW / 2, py + 10, 'TALLY\'S SHOP', { fontFamily: 'monospace', fontSize: '13px', color: UI_PALETTE.title }).setOrigin(0.5, 0),
+      this.add.text(px + PW / 2, py + PH - 14, 'UP/DOWN select   E buy   ESC close', { fontFamily: 'monospace', fontSize: '8px', color: UI_PALETTE.muted }).setOrigin(0.5, 1),
     ]);
     // Gold text stored for updates
     this._shopGoldTxt = this.add.text(px + PW - 10, py + 10, shopData.gold + 'g', { fontFamily: 'monospace', fontSize: '11px', color: '#ffd592' }).setOrigin(1, 0);
@@ -904,13 +901,12 @@ var UIScene = new Phaser.Class({
     this._skillsPanel = this.add.container(0, 0).setDepth(310);
 
     this._skillsPanel.add([
-      this.add.rectangle(px, py, PW, PH, 0x111d25, 0.97).setOrigin(0, 0),
-      this.add.rectangle(px, py, PW, PH, 0x2244aa).setOrigin(0, 0).setFillStyle(0, 0).setStrokeStyle(1, 0x61878b),
+      this.add.rectangle(px, py, PW, PH, UI_PALETTE.panelBg, 0.97).setOrigin(0, 0).setStrokeStyle(1, UI_PALETTE.border),
       this.add.text(px + PW / 2, py + 10, '[ SKILLS ]', {
-        fontFamily: 'monospace', fontSize: '13px', color: '#aaddff'
+        fontFamily: 'monospace', fontSize: '13px', color: UI_PALETTE.title
       }).setOrigin(0.5, 0),
       this.add.text(px + PW - 8, py + 10, 'K — CLOSE', {
-        fontFamily: 'monospace', fontSize: '8px', color: '#334466'
+        fontFamily: 'monospace', fontSize: '8px', color: UI_PALETTE.muted
       }).setOrigin(1, 0),
     ]);
 
@@ -931,7 +927,7 @@ var UIScene = new Phaser.Class({
       var ry = rowY0 + i * ROW_H;
 
       this._skillsPanel.add(this.add.text(rowX, ry, CrawlerStatus.SKILL_LABELS[sd.key], {
-        fontFamily: 'monospace', fontSize: '10px', color: '#c0d4d3'
+        fontFamily: 'monospace', fontSize: '10px', color: UI_PALETTE.statLabel
       }).setOrigin(0, 0));
       this._skillsPanel.add(this.add.text(px + PW - 12, ry, 'LVL ' + lvl + ' / 15', {
         fontFamily: 'monospace', fontSize: '10px', color: '#ffdd88'
@@ -946,7 +942,7 @@ var UIScene = new Phaser.Class({
 
       // Effect description
       this._skillsPanel.add(this.add.text(rowX, ry + 24, sd.effect(lvl), {
-        fontFamily: 'monospace', fontSize: '9px', color: '#556677'
+        fontFamily: 'monospace', fontSize: '9px', color: UI_PALETTE.muted
       }).setOrigin(0, 0));
     }
   },
@@ -978,7 +974,7 @@ var UIScene = new Phaser.Class({
 
       if (isSelected) {
         this._shopRowsContainer.add(
-          this.add.rectangle(px + 6, ry, PW - 12, ROW_H - 2, 0x1a2a4a, 0.9).setOrigin(0, 0));
+          this.add.rectangle(px + 6, ry, PW - 12, ROW_H - 2, UI_PALETTE.rowSelected, 0.9).setOrigin(0, 0));
       }
 
       var isSellJunk = item.type === 'sell_junk';
@@ -988,7 +984,7 @@ var UIScene = new Phaser.Class({
       else if (item.healAmount) suffix = '  [+' + item.healAmount + ' hp]';
       else if (item.mpAmount)   suffix = '  [+' + item.mpAmount + ' mp]';
 
-      var nameColor = isSellJunk ? '#cc8833' : (canAfford ? '#ccddee' : '#665566');
+      var nameColor = isSellJunk ? '#cc8833' : (canAfford ? UI_PALETTE.text : UI_PALETTE.muted);
       var priceLabel = isSellJunk ? 'SELL' : (item.cost + 'g');
       var priceColor = isSellJunk ? '#cc8833' : (canAfford ? '#ffd592' : '#886644');
 
@@ -1110,7 +1106,7 @@ var UIScene = new Phaser.Class({
     var rows    = [];
 
     var addHeader = function (label) {
-      rows.push({ label: label, color: '#554477', isSectionHeader: true, statStr: '' });
+      rows.push({ label: label, color: UI_PALETTE.statLabel, isSectionHeader: true, statStr: '' });
     };
 
     // Deduplicate crafting by name for display
@@ -1188,7 +1184,7 @@ var UIScene = new Phaser.Class({
       });
       if (tab === 'ALL') addHeader('── CONSUMABLES ──');
       if (consumables.length === 0) {
-        rows.push({ label: '  (no consumables)', color: '#9cb4b5', statStr: '', isSectionHeader: false });
+        rows.push({ label: '  (no consumables)', color: UI_PALETTE.muted, statStr: '', isSectionHeader: false });
       } else {
         // Group by type+name with count
         var consumeMap = {};
@@ -1248,7 +1244,7 @@ var UIScene = new Phaser.Class({
       // Materials
       if (tab === 'ALL') addHeader('── CRAFTING MATERIALS ──');
       if (craftKeys.length === 0) {
-        rows.push({ label: '  (no materials)', color: '#9cb4b5', statStr: '', isSectionHeader: false });
+        rows.push({ label: '  (no materials)', color: UI_PALETTE.muted, statStr: '', isSectionHeader: false });
       } else {
         craftKeys.forEach(function (name) {
           var entry = craftMap[name];
@@ -1304,8 +1300,8 @@ var UIScene = new Phaser.Class({
     var TABS = ['ALL', 'GEAR', 'CONSUMABLES', 'CRAFTING'];
     for (var ti = 0; ti < TABS.length; ti++) {
       var active = TABS[ti] === this._invTab;
-      this._invTabBgs[ti].setFillStyle(active ? 0x38515a : 0x192a32, 0.9);
-      this._invTabTexts[ti].setColor(active ? '#ddaaff' : '#776699');
+      this._invTabBgs[ti].setFillStyle(active ? UI_PALETTE.rowSelected : UI_PALETTE.rowBg, 0.9);
+      this._invTabTexts[ti].setColor(active ? UI_PALETTE.title : UI_PALETTE.muted);
     }
 
     // ── Render visible rows ───────────────────────────────────────────────────
@@ -1324,12 +1320,7 @@ var UIScene = new Phaser.Class({
 
       var row = rows[absIdx];
       rtxt.setText(row.label).setColor(row.dim ? _dimColor(row.color) : row.color);
-      rstat.setText(row.statStr).setColor(row.dim ? '#555566' : '#aaaaaa');
-
-      if (row.isSectionHeader) {
-        rtxt.setColor('#664499');
-        rstat.setText('');
-      }
+      rstat.setText(row.statStr).setColor(row.dim ? UI_PALETTE.muted : UI_PALETTE.statLabel);
 
       // Equipped marker — override stat text
       if (row.equipped && row.item) {
@@ -1726,7 +1717,7 @@ var UIScene = new Phaser.Class({
     if (this._sysMessages.length > 0 && now - this._sysTimer > 3200) {
       var sm = this._sysMessages.shift();
       this._sysTimer = now;
-      var sColor = sm.type === 'achievement' ? '#ffdd44' : '#ffd592';
+      var sColor = sm.type === 'achievement' ? '#ffdd44' : UI_PALETTE.title;
       this._sysText.setText(sm.text).setColor(sColor).setAlpha(1);
       this.tweens.killTweensOf(this._sysText);
       this.tweens.add({ targets: this._sysText, alpha: 0, delay: 2800, duration: 400 });
@@ -1907,9 +1898,9 @@ var UIScene = new Phaser.Class({
         var abbr = _hotlistAbbr(item);
         var isConsumable = item.type === 'consumable';
         var isMp = item.type === 'mana_potion';
-        var slotColor = isConsumable ? '#ffcc88' : (isMp ? '#dceef7' : '#e0eae5');
-        var slotStroke = isConsumable ? 0xcc8833 : (isMp ? 0x3355cc : 0x8866cc);
-        var slotBg = isConsumable ? 0x221100 : (isMp ? 0x001133 : 0x220033);
+        var slotColor = isConsumable ? '#ffcc88' : (isMp ? '#dceef7' : UI_PALETTE.text);
+        var slotStroke = isConsumable ? 0xcc8833 : (isMp ? 0x3355cc : UI_PALETTE.border);
+        var slotBg = isConsumable ? 0x221100 : (isMp ? 0x001133 : UI_PALETTE.rowBg);
         slot.item.setText(abbr).setColor(slotColor);
         slot.border.setStrokeStyle(1, slotStroke);
         slot.bg.setFillStyle(slotBg, 0.9);
@@ -1920,8 +1911,8 @@ var UIScene = new Phaser.Class({
       } else {
         slot.item.setText('');
         slot.count.setText('');
-        slot.border.setStrokeStyle(1, 0x443366);
-        slot.bg.setFillStyle(0x192a32, 0.85);
+        slot.border.setStrokeStyle(1, UI_PALETTE.divider);
+        slot.bg.setFillStyle(UI_PALETTE.rowBg, 0.85);
       }
     }
   },

@@ -56,7 +56,7 @@ var DeathScene = new Phaser.Class({
     // ── Dossier card (left) ────────────────────────────────────────────────────
     var cardX = W / 2 - 340, cardY = H * 0.19;
     var cardW = 310, cardH = 262;
-    this.add.rectangle(cardX, cardY, cardW, cardH, 0x111d25, 0.92).setOrigin(0, 0).setDepth(8);
+    this.add.rectangle(cardX, cardY, cardW, cardH, UI_PALETTE.panelBg, 0.92).setOrigin(0, 0).setDepth(8);
     this.add.rectangle(cardX, cardY, cardW, cardH, 0x882222)
       .setOrigin(0, 0).setDepth(9).setFillStyle(0, 0).setStrokeStyle(1, 0xaa3333);
 
@@ -83,12 +83,12 @@ var DeathScene = new Phaser.Class({
     // ── Stat block (right of dossier) ──────────────────────────────────────────
     var statX = W / 2 - 16, statY = cardY;
     var statW = 150, statH = cardH;
-    this.add.rectangle(statX, statY, statW, statH, 0x111d25, 0.92).setOrigin(0, 0).setDepth(8);
-    this.add.rectangle(statX, statY, statW, statH, 0x547780)
-      .setOrigin(0, 0).setDepth(9).setFillStyle(0, 0).setStrokeStyle(1, 0x547780);
+    this.add.rectangle(statX, statY, statW, statH, UI_PALETTE.panelBg, 0.92).setOrigin(0, 0).setDepth(8);
+    this.add.rectangle(statX, statY, statW, statH)
+      .setOrigin(0, 0).setDepth(9).setStrokeStyle(1, UI_PALETTE.border);
 
     toFade.push(this.add.text(statX + statW / 2, statY + 10, 'ATTRIBUTES', {
-      fontFamily: 'monospace', fontSize: '10px', color: '#665588',
+      fontFamily: 'monospace', fontSize: '10px', color: UI_PALETTE.muted,
     }).setOrigin(0.5, 0).setDepth(10).setAlpha(0));
 
     var STAT_DEFS = [
@@ -104,14 +104,14 @@ var DeathScene = new Phaser.Class({
       var by = BAR_Y0 + i * 26;
       // Label
       toFade.push(scene.add.text(statX + 8, by + BAR_H / 2, sd[0], {
-        fontFamily: 'monospace', fontSize: '10px', color: '#887799',
+        fontFamily: 'monospace', fontSize: '10px', color: UI_PALETTE.statLabel,
       }).setOrigin(0, 0.5).setDepth(10).setAlpha(0));
       // Value
       toFade.push(scene.add.text(BAR_X - 4, by + BAR_H / 2, String(sd[1]), {
-        fontFamily: 'monospace', fontSize: '10px', color: '#bbaacc',
+        fontFamily: 'monospace', fontSize: '10px', color: UI_PALETTE.text,
       }).setOrigin(1, 0.5).setDepth(10).setAlpha(0));
       // Bar bg
-      scene.add.rectangle(BAR_X, by, BAR_MAX_W, BAR_H, 0x253a43).setOrigin(0, 0).setDepth(10);
+      scene.add.rectangle(BAR_X, by, BAR_MAX_W, BAR_H, UI_PALETTE.rowHover).setOrigin(0, 0).setDepth(10);
       // Bar fill — width proportional to stat / cap
       var fillW = Math.max(2, Math.floor(BAR_MAX_W * sd[1] / sd[2]));
       var fillBar = scene.add.rectangle(BAR_X, by, fillW, BAR_H, Phaser.Display.Color.HexStringToColor(sd[3]).color)
@@ -158,7 +158,7 @@ var DeathScene = new Phaser.Class({
     }).setOrigin(0.5).setAlpha(0).setDepth(10));
 
     toFade.push(this.add.text(W / 2, H * 0.66, rating.flavor, {
-      fontFamily: 'monospace', fontSize: '10px', color: '#443344',
+      fontFamily: 'monospace', fontSize: '10px', color: UI_PALETTE.muted,
       wordWrap: { width: 660 }, align: 'center',
     }).setOrigin(0.5).setAlpha(0).setDepth(10));
 
@@ -175,7 +175,7 @@ var DeathScene = new Phaser.Class({
 
     // ── Restart prompt ────────────────────────────────────────────────────────
     var restartText = this.add.text(W / 2, H * 0.90, '[ PRESS ANY KEY TO CRAWL AGAIN ]', {
-      fontFamily: 'monospace', fontSize: '14px', color: '#ffd592',
+      fontFamily: 'monospace', fontSize: '14px', color: UI_PALETTE.title,
     }).setOrigin(0.5).setAlpha(0).setDepth(10);
     toFade.push(restartText);
 
