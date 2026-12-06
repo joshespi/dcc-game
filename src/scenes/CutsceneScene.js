@@ -41,12 +41,7 @@ var CutsceneScene = new Phaser.Class({
       scene.time.delayedCall(line.delay, function () {
         if (scene._done) return;
 
-        if (activeText) {
-          var _prev = activeText;
-          scene.tweens.add({ targets: _prev, alpha: 0, duration: 600,
-            onComplete: function () { _prev.destroy(); }
-          });
-        }
+        if (activeText) activeText.destroy();
 
         var txt = scene.add.text(TEXT_X, H * 0.48, line.text, {
           fontFamily: 'monospace',

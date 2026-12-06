@@ -13,6 +13,10 @@ var BootScene = new Phaser.Class({
   },
 
   create: function () {
+    if (this.load.totalFailed) {
+      showStartupError('Could not load the game art.', 'Reload the page to try again.');
+      return;
+    }
     this.scene.start('IntroScene');
   }
 });
