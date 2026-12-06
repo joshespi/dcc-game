@@ -26,7 +26,7 @@ var EnemyFactory = (function () {
 
     this.bodyW = def.bodyW || 20;
     this.bodyH = def.bodyH || 20;
-    this.sprite = scene.physics.add.sprite(x, y, def.texture);
+    this.sprite = scene.physics.add.sprite(x, y, 'art', def.frame);
     this.sprite.setDepth(9);
     this.sprite.body.setSize(this.bodyW, this.bodyH);
     this.sprite.body.setOffset(
@@ -262,7 +262,7 @@ var EnemyFactory = (function () {
 
   var DEFS = {
     rat: {
-      name: 'Rat', texture: 'rat', hp: 12, damage: 4,
+      name: 'Rat', frame: 'rat', hp: 12, damage: 4,
       speed: 90, xp: 8,
       aggroRange: 160, attackRange: 22, attackCd: 900,
       bodyW: 14, bodyH: 14,
@@ -276,7 +276,7 @@ var EnemyFactory = (function () {
       },
     },
     goblin: {
-      name: 'Goblin', texture: 'goblin', hp: 22, damage: 7,
+      name: 'Goblin', frame: 'goblin', hp: 22, damage: 7,
       speed: 70, xp: 15,
       aggroRange: 200, attackRange: 28, attackCd: 1100,
       // 15% chance to steal and drink Carl's potion on hit
@@ -289,36 +289,36 @@ var EnemyFactory = (function () {
       },
     },
     fairy: {
-      name: 'Fairy', texture: 'fairy', hp: 10, damage: 6,
+      name: 'Fairy', frame: 'fairy', hp: 10, damage: 6,
       speed: 110, xp: 12,
       aggroRange: 220, attackRange: 200, attackCd: 1800,
       isMelee: false, missileSpeed: 180,
       bodyW: 14, bodyH: 14,
     },
     crack_camel: {
-      name: 'Crack Camel', texture: 'crack_camel', hp: 45, damage: 12,
+      name: 'Crack Camel', frame: 'crack_camel', hp: 45, damage: 12,
       speed: 50, xp: 25,
       aggroRange: 160, attackRange: 35, attackCd: 1400,
     },
     skeleton: {
-      name: 'Skeleton', texture: 'skeleton', hp: 35, damage: 10,
+      name: 'Skeleton', frame: 'skeleton', hp: 35, damage: 10,
       speed: 60, xp: 20,
       aggroRange: 200, attackRange: 32, attackCd: 1200,
     },
     rot_sticker: {
-      name: 'Rot Sticker', texture: 'rot_sticker', hp: 8, damage: 14,
+      name: 'Rot Sticker', frame: 'rot_sticker', hp: 8, damage: 14,
       speed: 55, xp: 10,
       aggroRange: 200, attackRange: 24,
       bodyW: 16, bodyH: 12,
     },
     trog_basher: {
-      name: 'Trog Basher', texture: 'trog_basher', hp: 42, damage: 10,
+      name: 'Trog Basher', frame: 'trog_basher', hp: 42, damage: 10,
       speed: 55, xp: 22,
       aggroRange: 170, attackRange: 34, attackCd: 1300,
       bodyW: 22, bodyH: 22,
     },
     trog_virtuoso: {
-      name: 'Trog Virtuoso', texture: 'trog_virtuoso', hp: 18, damage: 6,
+      name: 'Trog Virtuoso', frame: 'trog_virtuoso', hp: 18, damage: 6,
       speed: 65, xp: 18,
       aggroRange: 210, attackRange: 70, attackCd: 1600,
       bodyW: 16, bodyH: 18,
@@ -329,7 +329,7 @@ var EnemyFactory = (function () {
       },
     },
     trog_pygmy: {
-      name: 'Trog Pygmy', texture: 'trog_pygmy', hp: 15, damage: 5,
+      name: 'Trog Pygmy', frame: 'trog_pygmy', hp: 15, damage: 5,
       speed: 130, xp: 12,
       aggroRange: 190, attackRange: 26, attackCd: 1000,
       bodyW: 16, bodyH: 18,
@@ -345,14 +345,14 @@ var EnemyFactory = (function () {
   };
 
   DEFS.scatterer = {
-    name: 'Scatterer', texture: 'scatterer', hp: 10, damage: 6,
+    name: 'Scatterer', frame: 'scatterer', hp: 10, damage: 6,
     speed: 155, xp: 7,
     aggroRange: 140, attackRange: 22, attackCd: 750,
     bodyW: 14, bodyH: 10,
   };
 
   DEFS.bad_llama = {
-    name: 'Bad Llama', texture: 'bad_llama', hp: 58, damage: 14,
+    name: 'Bad Llama', frame: 'bad_llama', hp: 58, damage: 14,
     speed: 42, xp: 30,
     aggroRange: 200, attackRange: 175, attackCd: 2200,
     isMelee: false, missileSpeed: 155,
@@ -360,7 +360,7 @@ var EnemyFactory = (function () {
   };
 
   DEFS.scat_thug = {
-    name: 'Scat Thug', texture: 'scat_thug', hp: 28, damage: 9,
+    name: 'Scat Thug', frame: 'scat_thug', hp: 28, damage: 9,
     speed: 72, xp: 18,
     aggroRange: 190, attackRange: 36, attackCd: 1200,
     bodyW: 16, bodyH: 18,
@@ -380,7 +380,7 @@ var EnemyFactory = (function () {
 
   function _fireEnemyMissile(enemy, carlX, carlY, opts) {
     if (!enemy._missileGroup) return null;
-    var m = enemy._missileGroup.get(enemy.sprite.x, enemy.sprite.y, 'hostile_bolt');
+    var m = enemy._missileGroup.get(enemy.sprite.x, enemy.sprite.y, 'art', 'hostile_bolt');
     if (!m) return null;
     m.setActive(true).setVisible(true).setDepth(12);
     m.setTint(opts.tint);
@@ -784,7 +784,7 @@ var EnemyFactory = (function () {
   // ── Danger Dingo (Floor 2) — mastiff, charges, corpse paint, barks ──────
 
   DEFS.danger_dingo = {
-    name: 'Danger Dingo', texture: 'danger_dingo', hp: 38, damage: 13,
+    name: 'Danger Dingo', frame: 'danger_dingo', hp: 38, damage: 13,
     speed: 90, xp: 25,
     aggroRange: 220, attackRange: 28, attackCd: 900,
     bodyW: 24, bodyH: 16,
@@ -863,7 +863,7 @@ var EnemyFactory = (function () {
   // ── Brindle Grub (Floor 2) — harmless worm, eats corpses ─────────────────
 
   DEFS.brindle_grub = {
-    name: 'Brindle Grub', texture: 'brindle_grub', hp: 4, damage: 0,
+    name: 'Brindle Grub', frame: 'brindle_grub', hp: 4, damage: 0,
     speed: 35, xp: 0,
     aggroRange: 9999, attackRange: 0, attackCd: 99999,
     bodyW: 20, bodyH: 12,
@@ -996,7 +996,7 @@ var EnemyFactory = (function () {
   // Physically very weak — bounces/splatters when punched. Do NOT enter their neighborhood.
 
   DEFS.mind_horror = {
-    name: 'Mind Horror', texture: 'mind_horror', hp: 8, damage: 0,
+    name: 'Mind Horror', frame: 'mind_horror', hp: 8, damage: 0,
     speed: 28, xp: 20,
     aggroRange: 200, attackRange: 140, attackCd: 2500,
     isMelee: false, missileSpeed: 0, // psionic attack handled in update override
@@ -1038,7 +1038,7 @@ var EnemyFactory = (function () {
   // Sneezes lime-green oily residue (The Taint) that blocks all healing for 5 minutes.
 
   DEFS.clurichaun = {
-    name: 'Clurichaun', texture: 'clurichaun', hp: 18, damage: 5,
+    name: 'Clurichaun', frame: 'clurichaun', hp: 18, damage: 5,
     speed: 60, xp: 20,
     aggroRange: 240, attackRange: 180, attackCd: 2000,
     isMelee: false, missileSpeed: 150,
@@ -1069,7 +1069,7 @@ var EnemyFactory = (function () {
   // Lore: giant hornet body, pair of grasping arms with clawed fingers, top face still looks like a brindle grub.
 
   DEFS.brindled_vespa = {
-    name: 'Brindled Vespa', texture: 'brindled_vespa', hp: 24, damage: 8,
+    name: 'Brindled Vespa', frame: 'brindled_vespa', hp: 24, damage: 8,
     speed: 100, xp: 18,
     aggroRange: 200, attackRange: 160, attackCd: 1800,
     isMelee: false, missileSpeed: 180,
@@ -1095,7 +1095,7 @@ var EnemyFactory = (function () {
   // Lore: size of a chihuahua standing upright, chainmail of beer-can tabs, tiny spiked cap, lance.
 
   DEFS.kobold_rider = {
-    name: 'Kobold Rider', texture: 'kobold_rider', hp: 22, damage: 11,
+    name: 'Kobold Rider', frame: 'kobold_rider', hp: 22, damage: 11,
     speed: 95, xp: 22,
     aggroRange: 200, attackRange: 30, attackCd: 1000,
     bodyW: 16, bodyH: 18,
@@ -1153,7 +1153,7 @@ var EnemyFactory = (function () {
   // Lore: 15ft black/purple smoke, badger skull, goat horns, six obsidian-clawed legs.
 
   DEFS.rage_elemental = {
-    name: 'Rage Elemental', texture: 'rage_elemental', hp: 6660, damage: 28,
+    name: 'Rage Elemental', frame: 'rage_elemental', hp: 6660, damage: 28,
     speed: 78, xp: 0,
     aggroRange: 9999, attackRange: 36, attackCd: 1200,
     bodyW: 28, bodyH: 28,
@@ -1325,7 +1325,7 @@ var EnemyFactory = (function () {
   // Disease-immune. Manages clurichaun workers. Drops gold + MLM brochures.
 
   DEFS.laminak_elite = {
-    name: 'Laminak Elite', texture: 'laminak_elite', hp: 22, damage: 7,
+    name: 'Laminak Elite', frame: 'laminak_elite', hp: 22, damage: 7,
     speed: 110, xp: 30,
     aggroRange: 200, attackRange: 22, attackCd: 1200,
     bodyW: 14, bodyH: 14,
@@ -1346,7 +1346,7 @@ var EnemyFactory = (function () {
     1: {
       bossType: 'hoarder',
       name: 'The Hoarder',
-      texture: 'hoarder',
+      frame: 'hoarder',
       hp: 420, damage: 24, speed: 62, xp: 240,
       aggroRange: 320, attackRange: 42, attackCd: 900,
       bodyW: 32, bodyH: 32,
@@ -1354,7 +1354,7 @@ var EnemyFactory = (function () {
     2: {
       bossType: 'krakaren',
       name: 'Krakaren Clone',
-      texture: 'krakaren_clone',
+      frame: 'krakaren_clone',
       hp: 560, damage: 20, speed: 48, xp: 320,
       aggroRange: 380, attackRange: 52, attackCd: 1100,
       bodyW: 36, bodyH: 36,
@@ -1369,7 +1369,7 @@ var EnemyFactory = (function () {
     while (!def && nativeFloor > 1) { nativeFloor--; def = BOSS_DEFS[nativeFloor]; }
     var bossDef = {
       name:        def.name,
-      texture:     def.texture,
+      frame:       def.frame,
       hp:          Math.round(def.hp     * scale),
       damage:      Math.round(def.damage * scale),
       speed:       def.speed,

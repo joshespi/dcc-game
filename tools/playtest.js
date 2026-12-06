@@ -120,7 +120,7 @@ async function main() {
     const actor = game.scene.getScene('GameScene').carl;
     const seen = new Set();
     function sample() {
-      if (actor.isAttackActive()) seen.add(actor.sprite.frame.name);
+      if (actor.isAttackActive() && actor.sprite.texture.key === 'art') seen.add(actor.sprite.frame.name);
     }
     game.events.on('poststep', sample);
     window.finishPoseCheck = () => {
@@ -131,7 +131,9 @@ async function main() {
   await tap('Space'); await wait(430); await tap('Space'); await wait(220);
   const frames = await page.evaluate(() => window.finishPoseCheck());
   check(frames.spriteWidth === 48 && frames.width === 20 && frames.height === 20 &&
-    frames.seen.includes(3) && frames.seen.includes(4), 'Punch and kick should use distinct 48px poses with the original foot collider');
+    frames.seen.some(name => /^carl_(up|down|left|right)_3$/.test(name)) &&
+    frames.seen.some(name => /^carl_(up|down|left|right)_4$/.test(name)),
+    'Punch and kick should use distinct 48px atlas poses with the original foot collider');
 
   // Force tutorial done (in case auto-flow stalled)
   await dccCall('forceTutorialDone');

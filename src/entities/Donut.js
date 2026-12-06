@@ -12,12 +12,12 @@ var Donut = (function () {
     this.scene  = scene;
     this.status = status;
 
-    this.sprite = scene.physics.add.sprite(x, y, 'donut');
+    this.sprite = scene.physics.add.sprite(x, y, 'art', 'donut_0');
     this.sprite.setDepth(9);
     this.sprite.body.setSize(22, 22);
     this.sprite.body.setOffset(13, 18);
 
-    this.glow = scene.add.image(x, y, 'donut_glow');
+    this.glow = scene.add.image(x, y, 'art', 'donut_glow');
     this.glow.setDepth(8);
     this.glow.setAlpha(0);
 
@@ -106,7 +106,7 @@ var Donut = (function () {
   Donut.prototype._castMagicMissile = function (fromX, fromY, facing) {
     if (!this.missiles) return;
 
-    var m = this.missiles.get(this.sprite.x, this.sprite.y, 'magic_missile');
+    var m = this.missiles.get(this.sprite.x, this.sprite.y, 'art', 'magic_missile');
     if (!m) return;
     m.setActive(true).setVisible(true).setDepth(12);
     m.body.reset(this.sprite.x, this.sprite.y);
@@ -164,11 +164,11 @@ var Donut = (function () {
       this.sprite.setVelocity(0, 0);
     }
 
-    // Keep glow centered
     var frame = now % 2400 < 190 ? 4 : 0; // relaxed tail flick
     if (this.sprite.body.velocity.lengthSq() > 16) frame = [1, 0, 2, 0][Math.floor(now / 145) % 4];
     if (now < this._castUntil) frame = 3;
-    if (this.sprite.frame.name !== frame) this.sprite.setFrame(frame);
+    var pose = 'donut_' + frame;
+    if (this.sprite.frame.name !== pose) this.sprite.setFrame(pose);
     this.glow.setPosition(this.sprite.x, this.sprite.y);
 
     // ── Passive healing purr — only when Carl hasn't taken damage recently ────

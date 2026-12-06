@@ -12,7 +12,7 @@ var Carl = (function () {
     this.status  = status;
     this.facing  = 'down';
 
-    this.sprite = scene.physics.add.sprite(x, y, 'carl_down');
+    this.sprite = scene.physics.add.sprite(x, y, 'art', 'carl_down_0');
     this.sprite.setDepth(10);
     // Collision body is tight around Carl's feet/legs — not the full 48×48 sprite
     // This keeps wall collision natural for a top-down view
@@ -41,7 +41,7 @@ var Carl = (function () {
     this.cursors = scene.input.keyboard.createCursorKeys();
 
     // Slash effect sprite (single frame, fades out)
-    this.slashSprite = scene.add.sprite(x, y, 'slash');
+    this.slashSprite = scene.add.sprite(x, y, 'art', 'slash');
     this.slashSprite.setDepth(11);
     this.slashSprite.setVisible(false);
     this.slashSprite.setAlpha(0);
@@ -93,8 +93,8 @@ var Carl = (function () {
       direction = this._swingFacing;
       frame = elapsed < 115 ? (this._attackType === 'punch' ? 3 : 4) : 1;
     }
-    var texture = 'carl_' + direction;
-    if (sp.texture.key !== texture || sp.frame.name !== frame) sp.setTexture(texture, frame);
+    var pose = 'carl_' + direction + '_' + frame;
+    if (sp.frame.name !== pose) sp.setFrame(pose);
     var hurt = now - this._iframeTimer < IFRAMES;
     var reduced = GameSettings.get('reduceShake');
     sp.setTint(hurt && (reduced || Math.floor(now / 100) % 2 === 0) ? 0xffa79a : 0xffffff);
