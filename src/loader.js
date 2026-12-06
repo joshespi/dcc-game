@@ -1,5 +1,6 @@
-var GAME_VERSION = '0.3.1+20261123-art';
+var GAME_VERSION = '0.5.0+20261205-atlas';
 [
+  'src/systems/Palette.js',
   'src/systems/Settings.js',
   'src/systems/GameClock.js',
   'src/systems/Audio.js',

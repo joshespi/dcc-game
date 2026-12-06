@@ -1,6 +1,6 @@
 {
   "name": "dungeon-crawler-carl",
-  "version": "0.3.1",
+  "version": "0.5.0",
   "scripts": {
     "start": "npx --yes serve . -p 8090",
     "playtest": "node tools/playtest.js"
