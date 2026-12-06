@@ -3,6 +3,10 @@ var config = {
   width: 960,
   height: 640,
   backgroundColor: '#0a0812',
+  loader: {
+    // The deployed site permits same-origin images and blocks XMLHttpRequest.
+    imageLoadType: 'HTMLImageElement',
+  },
   physics: {
     default: 'arcade',
     arcade: {

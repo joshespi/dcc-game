@@ -1,4 +1,4 @@
-var GAME_VERSION = '0.5.1+20261205-startup';
+var GAME_VERSION = '0.5.1+20261205-art-loading';
 
 function showStartupError(message, instructions) {
   var notice = document.createElement('div');
@@ -30,6 +30,7 @@ if (location.protocol === 'file:') {
     'src/entities/Enemy.js',
     'src/entities/Carl.js',
     'src/entities/Donut.js',
+    'assets/sprites.js',
     'src/scenes/BootScene.js',
     'src/scenes/IntroScene.js',
     'src/scenes/CutsceneScene.js',

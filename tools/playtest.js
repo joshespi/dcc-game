@@ -16,6 +16,13 @@ async function main() {
   const browser = await chromium.launch({ headless: true });
   const ctx = await browser.newContext({ viewport: { width: 960, height: 640 } });
   const page = await ctx.newPage();
+  // Apply the live site's connection restriction when the local server has no CSP.
+  await page.route(URL, async route => {
+    const response = await route.fetch();
+    const headers = response.headers();
+    headers['content-security-policy'] ??= "connect-src 'none'";
+    await route.fulfill({ response, headers });
+  });
 
   const errors = [];
   const stamp = () => '[' + new Date().toISOString().slice(11, 23) + ']';
